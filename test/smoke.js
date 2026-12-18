@@ -27,6 +27,10 @@ await get(c,'files/customer2license',403);await get(c,'documents/customer2licens
 let x={vehicle_id:'1',pickup_location_id:'1',return_location_id:'2',start_at:iso(.05),end_at:iso(24),final_total:1,protection_tier:'plus'}
 let quote=await post('guest','bookings/quote',x);assert.equal(quote.days,1);assert.equal(quote.base_total,24000);assert(quote.final_total>=29000)
 await post(c,'bookings/quote',{...x,delivery:true},400)
+await post(c,'bookings',x,400)
+x={...x,payment_method:'test_card',payment_confirmed:true,payment_amount:quote.final_total}
+await post(c,'bookings',{...x,payment_method:'test_declined'},402)
+await post(c,'bookings',{...x,payment_amount:1},409)
 let b=await post(c,'bookings',x);assert.equal(b.final_total,quote.final_total)
 await post(other,'bookings',x,409)
 await post(m,'manager/blocks',{vehicle_id:'1',type:'wash',start_at:iso(25),end_at:iso(26)},409)
@@ -47,7 +51,7 @@ await post(c,'bookings/'+b.id+'/appeal',{comment:'Сверить фото'})
 await post(a,'admin/fines',{booking_id:b.id,amount:5000,note:'Сергек'})
 let done=await post(a,'admin/disputes/'+b.id+'/resolve',{amount:1300,note:'Акт'});assert.equal(done.status,'completed');assert(done.payments.some(r=>r.amount===-48700))
 await post(c,'reviews',{booking_id:b.id,rating:5,comment:'Всё хорошо'})
-let d=await post(other,'bookings',{...x,vehicle_id:'14'});assert.equal(d.status,'awaiting_verification')
+let y={...x,vehicle_id:'14'};y.payment_amount=(await post(other,'bookings/quote',y)).final_total;let d=await post(other,'bookings',y);assert.equal(d.status,'awaiting_verification')
 await post(m,'manager/verify/customer2',{approve:false},400);await post(m,'manager/verify/customer2',{approve:false,reject_reason:'Блик'})
 let doc={doc_type:'license',expires_at:iso(2000),file:photo(1)}
 await post(other,'documents',{...doc,file:'data:image/jpeg;base64,dGVzdA=='},415)
@@ -58,7 +62,7 @@ await post(m,'inspections',{...insp,booking_id:d.id,pickup_code_4d:ok.pickup_cod
 let clean=await post(m,'inspections',{...insp,booking_id:d.id,type:'return'});assert.equal(clean.status,'completed');assert(clean.payments.some(r=>r.kind==='deposit_refund'&&r.amount===-50000))
 assert((await get(a,'admin/payments_ledger.csv')).includes(b.id));assert((await get(a,'admin/audit_logs?entity_id='+b.id)).some(r=>r.action==='booking.completed'))
 let temp=await post('temp','auth/register',{email:run+'@example.test',password:'Temp-Test-345',phone:'+70000000000',full_name:'Demo Test',consent:true})
-let late=await post('temp','bookings',{...x,start_at:iso(80),end_at:iso(110)})
+let lq={...x,start_at:iso(80),end_at:iso(110)};lq.payment_amount=(await post('temp','bookings/quote',lq)).final_total;let late=await post('temp','bookings',lq)
 let cancelled=await post('temp','bookings/'+late.id+'/cancel',{reason:'test'});assert.equal(cancelled.payments.reduce((s,p)=>s+p.amount,0),0)
 await api('temp','DELETE','profile');assert((await get(a,'admin/users')).find(t=>t.id===temp.id).is_blocked)
 console.log('PASS',health.storage)}
