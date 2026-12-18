@@ -20,7 +20,7 @@ const post=(p,x={})=>api(p,x),state=key=>JSON.parse(sessionStorage.getItem(key)|
 let user,me,cars,locations,options,favs=[],orders=[],tab=location.hash.slice(1),data,chosen,step=1
 document.documentElement.dataset.theme=localStorage.theme||'light';document.documentElement.lang=lang==='ru'?'ru':'kk'
 const dashboard=()=>user?.role==='admin'?'admin':user?.role==='manager'?'manager':'account',go=p=>location.assign('/'+p+'.html')
-const nav=()=>{$('header').innerHTML=`<nav><a class="logo" href="/">Jol<span>Auto</span></a><div class="row links">${link('/catalog.html','Автомобили|Көліктер')+link('/legal.html','Условия аренды|Жалдау шарттары')}${user?.role==='customer'?link('/account.html#favorites','Избранное|Таңдаулы'):''}</div><div class="row">${btn(lang==='ru'?'KZ':'RU','lang','','link')+btn(document.documentElement.dataset.theme==='dark'?'☀':'☾','theme','','icon')}${user?'<a aria-label="'+l('Уведомления|Хабарландырулар')+'" href="/'+dashboard()+'.html#notices"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18h16l-2-4V9a6 6 0 00-12 0v5zM10 21h4"/></svg></a>':''}${link('/'+(user?dashboard():'login')+'.html',user?'Кабинет':'Войти|Кіру','btn alt')}</div></nav><div class="service-notice">${l("Тестовый режим · без списаний и реальной выдачи автомобилей|Сынақ режимі · ақша алынбайды және көлік берілмейді")}</div>`
+const nav=()=>{$('header').innerHTML=`<nav><a class="logo" href="/">Jol<span>Auto</span></a><div class="row links">${link('/catalog.html','Автомобили|Көліктер')+link('/legal.html','Условия аренды|Жалдау шарттары')+link('/help.html','Помощь|Көмек')+link('/quiz.html','Проверка знаний|Білімді тексеру')}${user?.role==='customer'?link('/account.html#favorites','Избранное|Таңдаулы'):''}</div><div class="row">${btn(lang==='ru'?'KZ':'RU','lang','','link')+btn(document.documentElement.dataset.theme==='dark'?'☀':'☾','theme','','icon')}${user?'<a aria-label="'+l('Уведомления|Хабарландырулар')+'" href="/'+dashboard()+'.html#notices"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18h16l-2-4V9a6 6 0 00-12 0v5zM10 21h4"/></svg></a>':''}${link('/'+(user?dashboard():'login')+'.html',user?'Кабинет':'Войти|Кіру','btn alt')}</div></nav><div class="service-notice">${l("Тестовый режим · без списаний и реальной выдачи автомобилей|Сынақ режимі · ақша алынбайды және көлік берілмейді")}</div>`
 $('footer').innerHTML=`<b>JolAuto · Алматы</b>${link('/catalog.html','Каталог')+link('/legal.html','Условия и данные|Шарттар мен деректер')}${me.demo?'<small>'+l('Тестовый режим. Только синтетические данные. |Сынақ режимі. Тек жасанды деректер. ')+'</small>':''}${user?btn('Выйти|Шығу','logout','','link'):''}`}
 const vehicle=id=>cars.find(a=>a.id===id),model=v=>e(v.brand+' '+String(v.model).replace(/ \(демо\)$/i,'')),locs=()=>locations.map(a=>[a.id,text(a,'name')]),loc=id=>locations.find(a=>a.id===id)
 const findCar=b=>vehicle(b.vehicle_id)||{brand:'JolAuto',model:b.vehicle_id,image_url:'/assets/car0.webp'}
@@ -162,6 +162,8 @@ case'logout':await post('auth/logout');sessionStorage.removeItem('after');return
 case'demo':return login(me.accounts.find(a=>a.name===id))
 case'register':return register()
 case'filters':return modal('Фильтры|Сүзгілер',filters(),'drawer')
+case'quizMode':quizMode=id;return quizPage()
+case'chatTopic':{let f=$('#chatForm');f.elements.message.value=el.textContent;return sendChat(f)}
 case'clear':filter={};dialog.close();return catalog()
 case'favorite':if(!user)return go('login');{let a=await post('favorites',{vehicle_id:id});favs=a.saved?[...new Set([...favs,id])]:favs.filter(v=>v!==id);el.textContent=a.saved?'♥':'♡';if(page==='account')return refresh();return}
 case'back':step--;return order()
@@ -198,6 +200,8 @@ case'diff':return modal('Аудит','<pre>'+e(JSON.stringify({before:r.old_valu
 refresh()}
 async function submit(f){let x=form(f),id=f.dataset.id,k=f.dataset.form||f.id
 switch(k){
+case'quizForm':return grade(f)
+case'chatForm':return sendChat(f)
 case'search':if(iso(x.start)>=iso(x.end))throw Error(l(errors.date_range));save('order',{...defaults(),...routeData(f)});return go('catalog')
 case'filters':filter=x;dialog.close();return catalog()
 case'order':{sync(f);const currentQuote=await post('bookings/quote',data);if(!currentQuote.available)throw Error(l(errors.unavailable))
@@ -235,6 +239,8 @@ async function start(){
 if(page==='403'||page==='404'){main.innerHTML=`<article class="card narrow stack"><h1>${page}</h1><p>${l(page==='403'?'Доступ ограничен|Қолжетімсіз':'Страница не найдена|Бет табылмады')}</p>${link('/','На главную|Басты бетке','btn')}</article>`;return}
 me=await api('auth/me');user=me.user;nav()
 if(page==='legal')return legal()
+if(page==='help')return helpPage()
+if(page==='quiz')return quizPage()
 if(['login','reset'].includes(page))return auth(page==='reset')
 if(['account','manager','admin','checkout','print'].includes(page)&&!user)return go('login')
 if(['account','manager','admin'].includes(page)&&dashboard()!==page&&!(page==='manager'&&user.role==='admin'))return go('403')
@@ -251,4 +257,15 @@ if(page==='account')return account()
 if(page==='manager')return manager()
 if(page==='admin')return admin()
 go('404')}
+
+let quizMode='test'
+async function quizPage(){
+let questions=await api('quiz?'+new URLSearchParams({mode:quizMode,lang}))
+main.innerHTML=`<section class="stack narrow"><h1>${l('Проверка знаний|Білімді тексеру')}</h1><p>${l('Узнайте, как устроен JolAuto. Выберите один ответ на каждый вопрос.|JolAuto жүйесін таныңыз. Әр сұраққа бір жауап таңдаңыз.')}</p><div class="row">${btn('Тест|Тест','quizMode','test',quizMode==='test'?'':'alt')+btn('Викторина|Викторина','quizMode','quiz',quizMode==='quiz'?'':'alt')}</div><form id="quizForm" class="stack">${questions.map((q,i)=>`<fieldset class="card stack"><legend>${i+1}. ${e(q.title)}</legend>${q.options.map((o,i)=>`<label><input type="radio" name="${e(q.id)}" value="${i}" required>${e(o)}</label>`).join('')}</fieldset>`).join('')}${btn('Проверить ответы|Жауаптарды тексеру')}</form><section id="quizResult" aria-live="polite"></section></section>`
+}
+async function grade(f){let r=await post('quiz/grade',{mode:quizMode,lang,answers:Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,Number(v)]))});$('#quizResult').innerHTML=`<div class="card stack"><h2>${l('Результат|Нәтиже')} · ${r.score} / ${r.total}</h2>${r.results.map((v,i)=>`<div><strong class="${v.correct?'green':'danger'}">${i+1}. ${l(v.correct?'Верно|Дұрыс':'Ошибка|Қате')}</strong><p>${e(v.answer)} · ${e(v.explanation)}</p></div>`).join('')}${btn('Пройти ещё раз|Қайта өту','quizMode',quizMode,'alt')}</div>`;$('#quizResult').scrollIntoView({block:'start'})}
+function helpPage(){main.innerHTML=`<section class="stack narrow"><h1>JolAuto · ${l('Помощь|Көмек')}</h1><div class="card stack"><div id="chatLog" class="chat-log" role="log"><p class="chat-message">${l('Здравствуйте! Задайте вопрос о каталоге или работе JolAuto.|Сәлеметсіз бе! Каталог немесе JolAuto жұмысы туралы сұрақ қойыңыз.')}</p></div><div class="row chat-topics">${['Каталог|Каталог','Оплата|Төлем','Документы|Құжаттар','Личный кабинет|Жеке кабинет','Роли|Рөлдер','Викторина|Викторина'].map(t=>btn(t,'chatTopic','','alt')).join('')}</div><form id="chatForm" class="stack">${input('Ваш вопрос|Сұрағыңыз','message','','text','required maxlength="500" autocomplete="off"')}${btn('Отправить|Жіберу')}</form><small>${l('Не отправляйте пароли или персональные данные. Ответы основаны на справке JolAuto.|Құпиясөзді немесе жеке деректерді жібермеңіз. Жауаптар JolAuto анықтамасына негізделеді.')}</small></div>${link('/quiz.html','Проверка знаний|Білімді тексеру','btn alt')}</section>`}
+let chatBusy=false
+async function sendChat(f){if(chatBusy)return;let message=f.elements.message.value.trim();if(!message)return;chatBusy=true;let log=$('#chatLog');log.insertAdjacentHTML('beforeend','<p class="chat-message from-user">'+e(message)+'</p>');f.reset();try{let r=await post('chat',{message,lang});log.insertAdjacentHTML('beforeend','<div class="chat-message stack">'+e(r.reply)+(r.link?link(r.link,'Открыть раздел|Бөлімді ашу'):'')+'</div>')}catch(err){log.insertAdjacentHTML('beforeend','<p class="danger">'+e(err.message)+'</p>')}finally{chatBusy=false;log.scrollTop=log.scrollHeight}}
+
 start().catch(err=>{main.innerHTML=`<div class="card stack narrow"><h2>JolAuto</h2><p>${e(err.message)}</p>${btn('Повторить|Қайталау','refresh')}</div>`})

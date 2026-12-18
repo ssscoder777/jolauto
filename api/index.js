@@ -10,6 +10,7 @@ import {by,change,clean,id,now,digest,secret,removeFiles,purge,audit} from '../l
 import {demoPassword,identities} from '../db/seed.js'
 import {admin} from '../lib/admin.js'
 import {rentals} from '../lib/rent.js'
+import {quizQuestions,gradeQuiz,chatReply} from '../lib/guide.js'
 const app=express(),key=process.env.JWT_SECRET||secret(),limits=new Map()
 const opts={httpOnly:true,sameSite:'lax',secure:Boolean(process.env.VERCEL||process.env.COOKIE_SECURE==='1'),path:'/'}
 const sign=(obj,seconds=28800)=>jwt.sign(obj,key,{algorithm:'HS256',expiresIn:seconds,issuer:'jolauto'})
@@ -41,7 +42,7 @@ next()
 app.use(express.json({limit:'4mb'}))
 function route(method,path,access,handler){
 app[method]('/api'+path,async(req,res)=>{
-const write=!['get'].includes(method)&&path!=='/bookings/quote'&&path!=='/manager/return-quote'
+const write=!['get'].includes(method)&&path!=='/bookings/quote'&&path!=='/manager/return-quote'&&!['/quiz/grade','/chat'].includes(path)
 const out=await transaction(req.space,write,async d=>{
 let claims=req.session
 let u=claims?.space===req.space?d.users.find(a=>a.id===claims.sub&&a.version===claims.version&&!a.is_blocked):null
@@ -97,6 +98,9 @@ removeFiles(d,u,r=>r.user_id===u.id)
 for(let a of d.audit_logs)if(a.actor_id===u.id||a.entity_id===u.id||bids.has(a.entity_id))a.old_value_json=a.new_value_json=null
 change(d,u,'users',u,{full_name:'—',email:id()+'@deleted.invalid',phone:'',is_blocked:true,version:u.version+1,doc_status:'unverified',password_hash:'deleted',reset_hash:null,reset_until:null},'consent.revoked')
 res.clearCookie('ja_auth',opts);return {ok:true}})
+route('get','/quiz','public',(d,u,x)=>quizQuestions(x.mode,x.lang))
+route('post','/quiz/grade','public',(d,u,x)=>gradeQuiz(x))
+route('post','/chat','public',(d,u,x)=>chatReply(d,x))
 rentals(route);admin(route)
 app.use((req,res)=>res.status(404).json({error:'not_found'}))
 app.use((e,req,res,next)=>{let status=e instanceof z.ZodError?400:e.status||(['23505','23503'].includes(e.code)?409:500)
