@@ -23,6 +23,9 @@ const dashboard=()=>user?.role==='admin'?'admin':user?.role==='manager'?'manager
 const nav=()=>{$('header').innerHTML=`<nav><a class="logo" href="/">Jol<span>Auto</span></a><div class="row links">${link('/catalog.html','Автомобили|Көліктер')+link('/legal.html','Условия аренды|Жалдау шарттары')+link('/help.html','Помощь|Көмек')+link('/quiz.html','Проверка знаний|Білімді тексеру')}${user?.role==='customer'?link('/account.html#favorites','Избранное|Таңдаулы'):''}</div><div class="row">${btn(lang==='ru'?'KZ':'RU','lang','','link')+btn(document.documentElement.dataset.theme==='dark'?'☀':'☾','theme','','icon')}${user?'<a aria-label="'+l('Уведомления|Хабарландырулар')+'" href="/'+dashboard()+'.html#notices"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18h16l-2-4V9a6 6 0 00-12 0v5zM10 21h4"/></svg></a>':''}${link('/'+(user?dashboard():'login')+'.html',user?'Кабинет|Кабинет':'Войти|Кіру','btn alt')}</div></nav>`
 $('footer').innerHTML=`<div class="foot-brand"><a class="logo" href="/">Jol<span>Auto</span></a><p>Алматы · ${new Date().getFullYear()}</p></div><div><b>${l('Сервис|Қызмет')}</b>${link('/catalog.html','Автомобили|Көліктер')+link('/help.html','Центр помощи|Көмек орталығы')+link('/quiz.html','Проверка знаний|Білімді тексеру')}</div><div><b>${l('Документы|Құжаттар')}</b>${link('/legal.html','Условия аренды|Жалдау шарттары')+link('/legal.html?section=privacy','Политика конфиденциальности|Құпиялық саясаты')+link('/legal.html?section=payment','Оплата и возврат|Төлем және қайтару')}</div><div><b>${l('Аккаунт|Тіркелгі')}</b>${link(user?'/'+dashboard()+'.html':'/login.html',user?'Личный кабинет|Жеке кабинет':'Войти|Кіру')}${user?btn('Выйти|Шығу','logout','','link'):link('/reset.html','Забыли пароль?|Құпиясөзді ұмыттыңыз ба?')}</div><small class="foot-note">${l('Деньги не списываются, автомобили фактически не выдаются. Используйте только вымышленные данные.|Ақша алынбайды, көлік іс жүзінде берілмейді. Тек ойдан шығарылған деректерді пайдаланыңыз.')}</small>`;enhanceNav()}
 const titles={index:'Главная|Басты бет',catalog:'Каталог|Каталог',vehicle:'Автомобиль|Көлік',login:'Вход|Кіру',reset:'Восстановление пароля|Құпиясөзді қалпына келтіру',account:'Личный кабинет|Жеке кабинет',admin:'Управление|Басқару',manager:'Рабочий кабинет|Жұмыс кабинеті',help:'Помощь|Көмек',quiz:'Проверка знаний|Білімді тексеру',legal:'Условия|Шарттар',checkout:'Оформление|Рәсімдеу',print:'Документ|Құжат'}
+if(page==='index'){
+const cover=document.createElement('link');cover.rel='preload';cover.as='image';cover.href='/assets/almaty.webp';document.head.append(cover)
+}
 document.title=(titles[page]?l(titles[page])+' · ':'')+'JolAuto'
 function enhanceNav(){
  const header=$('header'),navEl=header.querySelector('nav');if(!navEl)return
@@ -40,8 +43,14 @@ function defaults(){const day=86400000,base=Math.ceil(Date.now()/day)*day+5*3600
 function home(){main.innerHTML=`<div class="stack vspace"><section class="hero"><div class="wrap"><small>${l('АЛМАТЫ   /   КАЗАХСТАН|АЛМАТЫ   /   ҚАЗАҚСТАН')}</small><h1>${l('Авто напрокат<br>в Алматы|Алматыда көлікті<br>жалға алу')}</h1><p>${l('Выберите маршрут и узнайте полную стоимость.|Бағытты таңдап, толық құнын біліңіз.')}</p><form id="search" class="card search">${routeFields(data)}${btn('Найти автомобиль →|Көлік іздеу →')}<div class="wide">${check('Вернуть в другом месте|Басқа жерде қайтару','oneway',data.pickup_location_id!==data.return_location_id)}</div></form></div></section><div class="spread"><h2>${l('Автомобили в Алматы|Алматыдағы көліктер')}</h2>${link('/catalog.html','Весь каталог →|Барлық көліктер →')}</div><div class="grid">${cars.slice(0,3).map(card).join('')}</div><section class="home-guide"><div class="stack"><h2>${l('Всё под рукой|Барлығы қолжетімді')}</h2><p>${l('Каталог, справка и личный кабинет в одном месте.|Каталог, анықтама және жеке кабинет бір жерде.')}</p></div><div class="grid guide-grid"><article class="card stack"><span class="guide-symbol" aria-hidden="true">⌕</span><h3>${l('Каталог автомобилей|Көліктер каталогы')}</h3><p>${cars.length} · ${l('моделей в каталоге|каталогтағы көлік')}</p>${link('/catalog.html','Смотреть каталог →|Каталогты көру →')}</article><article class="card stack"><span class="guide-symbol" aria-hidden="true">?</span><h3>${l('Центр помощи|Көмек орталығы')}</h3><p>${l('Ответы на вопросы о работе сайта.|Сайт жұмысы туралы сұрақтарға жауаптар.')}</p>${link('/help.html','Открыть справку →|Анықтаманы ашу →')}</article><article class="card stack"><span class="guide-symbol" aria-hidden="true">✓</span><h3>${l('Проверьте знания|Біліміңізді тексеріңіз')}</h3><p>${l('Интерактивный тест и викторина.|Интерактивті тест пен викторина.')}</p>${link('/quiz.html','Начать тест →|Тестті бастау →')}</article></div></section></div>`}
 let filter={}
 function filters(){return `<form class="stack" id="filters">${input('Марка или модель|Марка немесе модель','query',filter.query,'search','')}${select('Сортировка|Сұрыптау','sort',[['',l('По умолчанию|Әдепкі')],['asc',l('Сначала дешевле|Арзаннан бастап')],['desc',l('Сначала дороже|Қымбаттан бастап')]],filter.sort)}${['class','drive_type','engine_volume','transmission'].map((k,i)=>select(['Класс|Санат','Привод|Жетек','Двигатель|Қозғалтқыш','Трансмиссия'][i],k,[['',l('Любой|Барлығы')],...[...new Set(cars.map(v=>v[k]))].map(s=>[String(s),k==='engine_volume'&&s===0?l('Электро|Электр'):e(s)])],filter[k])).join('')}${input('Цена до, ₸|Ең жоғары баға, ₸','max',filter.max,'number','min="0"')}${check('CarPlay','cp',!!filter.cp)+btn('Применить|Қолдану')+btn('Сбросить|Тазарту','clear','','alt')}</form>`}
+let availabilityCache
 async function catalog(){
-let rows=await api('vehicles?'+new URLSearchParams({start_at:data.start_at,end_at:data.end_at}))
+const query=new URLSearchParams({start_at:data.start_at,end_at:data.end_at}).toString()
+if(availabilityCache?.key!==query||Date.now()-availabilityCache.time>15000){
+const result=await api('vehicles?'+query)
+availabilityCache={key:query,time:Date.now(),result}
+}
+let rows=availabilityCache.result
 rows=rows.filter(a=>Object.entries(filter).every(([k,v])=>!v||k==='sort'||(k==='query'?(a.brand+' '+a.model).toLowerCase().includes(String(v).trim().toLowerCase()):k==='cp'?a.features_json.includes('CarPlay'):k==='max'?a.price_per_day<=Number(v):String(a[k])===v)))
 if(filter.sort)rows.sort((a,b)=>(a.price_per_day-b.price_per_day)*(filter.sort==='desc'?-1:1))
 main.innerHTML=`<div class="stack vspace"><div class="spread"><h1>${l('Выберите автомобиль|Көлікті таңдаңыз')}</h1>${btn('Фильтры|Сүзгілер','filters','','alt onlyMobile')}</div><p>${rows.length} · ${l('Автомобили на выбранные даты|Таңдалған күндерге көліктер')}</p><div class="row"><p>${dt(data.start_at)} → ${dt(data.end_at)}</p>${link('/','Изменить|Өзгерту')}</div><div class="shell"><aside class="card filters stack"><h3>${l('Фильтры|Сүзгілер')}</h3>${filters()}</aside><div class="duo">${rows.map(card).join('')||`<div class="card stack empty-state"><h2>${l('Ничего не найдено|Ештеңе табылмады')}</h2><p>${l('Измените даты или очистите фильтры.|Күндерді өзгертіңіз немесе сүзгілерді тазалаңыз.')}</p>${btn('Сбросить фильтры|Сүзгілерді тазарту','clear','','alt')}</div>`}</div></div></div>`}
@@ -173,10 +182,15 @@ return `<div class="row">${btn('←','period','-1','alt')+btn('14','days','14',d
 function manual(block){let v=cars.map(a=>[a.id,model(a)+' · '+e(a.plate_masked)]);modal(block?'Блокировка|Бұғаттау':'Ручная бронь|Қолмен брондау',`<form id="${block?'block':'manual'}" class="stack">${select('Автомобиль|Көлік','vehicle_id',v)}${block?select('Тип|Түрі','type',['maintenance','wash','other'].map(a=>[a,l(status[a])]))+input('Причина|Себеп','note'):select('Клиент','user_id',clients.map(a=>[a.id,e(a.full_name)]))+select('Пакет','protection_tier',options.filter(a=>a.kind==='protection').map(a=>[a.code,text(a)]))}${block?input('Начало|Басы','start',local(data.start_at),'datetime-local')+input('Конец|Соңы','end',local(data.end_at),'datetime-local'):routeFields(data)+check('Другая точка возврата|Басқа жерде қайтару','oneway',true)}${btn('Сохранить|Сақтау')}</form>`)}
 async function manager(){let items=[['calendar','Расписание|Кесте'],['queue','Проверка документов|Құжаттарды тексеру'],['pickup','Выдача|Беру'],['return','Возврат|Қайтару']]
 tab||='calendar';let body=''
-clients=await api('manager/queue')
-if(tab==='calendar')body=schedule(await api('manager/calendar'))
+let calendar,docs
+if(tab==='calendar'||tab==='queue'){
+const [people,result]=await Promise.all([api('manager/queue'),api(tab==='calendar'?'manager/calendar':'documents')])
+clients=people
+if(tab==='calendar')calendar=result;else docs=result
+}
+if(tab==='calendar')body=schedule(calendar)
 if(tab==='notices')body=await notices()
-if(tab==='queue'){let docs=await api('documents');body=clients.filter(r=>['pending','rejected'].includes(r.doc_status)).map(c=>`<article class="card stack"><h3>${e(c.full_name)}</h3>${tag(c.doc_status)}<div class="duo">${docs.filter(a=>a.user_id===c.id).map(a=>`<div>${tag(a.doc_type)} · ${dt(a.expires_at)} ${pic(a.file_path)}<p>${e(a.reject_reason)}</p></div>`).join('')}</div>${c.doc_status==='pending'?'<div class="row">'+btn('Одобрить|Мақұлдау','approve',c.id)+btn('Пересъёмка|Қайта түсіру','reject',c.id,'alt')+'</div>':''}</article>`).join('')}
+if(tab==='queue'){body=clients.filter(r=>['pending','rejected'].includes(r.doc_status)).map(c=>`<article class="card stack"><h3>${e(c.full_name)}</h3>${tag(c.doc_status)}<div class="duo">${docs.filter(a=>a.user_id===c.id).map(a=>`<div>${tag(a.doc_type)} · ${dt(a.expires_at)} ${pic(a.file_path)}<p>${e(a.reject_reason)}</p></div>`).join('')}</div>${c.doc_status==='pending'?'<div class="row">'+btn('Одобрить|Мақұлдау','approve',c.id)+btn('Пересъёмка|Қайта түсіру','reject',c.id,'alt')+'</div>':''}</article>`).join('')}
 if(['pickup','return'].includes(tab))body=orders.slice().sort((a,b)=>Number(b.status==='return_pending')-Number(a.status==='return_pending')).filter(b=>tab==='pickup'?b.status==='confirmed':['return_pending','active'].includes(b.status)).map(b=>`<article class="card stack">${summary(b)}<p>${text(loc(tab==='return'?b.return_location_id:b.pickup_location_id),'name')}</p>${btn('Начать осмотр|Тексеруді бастау','inspect',b.id)}</article>`).join('')
 shell(items,'<h1>'+l(items.find(a=>a[0]===tab)?.[1]||'Уведомления|Хабарландырулар')+'</h1>'+(body||(page==='account'?empty():'<section class="card"><p>'+l('В этом разделе пока нет записей|Бұл бөлімде әзірге жазба жоқ')+'</p></section>')))}
 function openInspection(b){
@@ -337,11 +351,11 @@ if(dialog.open)dialog.close()
 tab=location.hash.slice(1)
 main.setAttribute('aria-busy','true')
 try{
-const [profile,list]=await Promise.all([api('auth/me'),api('bookings')])
+const [profile,list,saved]=await Promise.all([api('auth/me'),api('bookings'),page==='account'&&tab==='favorites'?api('favorites'):null])
 if(!profile.user||profile.user.id!==user.id||profile.user.role!==user.role)return refresh()
 if(number!==viewNumber)return
 user=profile.user;me=profile;orders=list
-if(page==='account')favs=(await api('favorites')).map(a=>a.vehicle_id)
+if(saved)favs=saved.map(a=>a.vehicle_id)
 await ({account,manager,admin})[page]()
 if(number===viewNumber)scrollTo(0,0)
 }finally{main.removeAttribute('aria-busy')}
@@ -360,7 +374,11 @@ window.addEventListener('pageshow',ev=>{if(ev.persisted)checkSession()})
 document.addEventListener('visibilitychange',checkSession)
 let sessionReady=false
 async function start(){
-me=await api('auth/me');user=me.user;sessionReady=true;nav()
+const full=['index','catalog','vehicle','checkout','account','manager','admin','print'].includes(page)
+const initial=await api(full?'bootstrap':'auth/me')
+me={user:initial.user,demo:initial.demo,accounts:initial.accounts};user=me.user
+if(full){cars=initial.cars;locations=initial.locations;options=initial.options;favs=initial.favorites}
+sessionReady=true;nav()
 if(page==='403'||page==='404'){main.innerHTML=`<article class="card narrow stack"><h1>${page}</h1><p>${l(page==='403'?'Доступ ограничен|Қолжетімсіз':'Страница не найдена|Бет табылмады')}</p>${link('/','На главную|Басты бетке','btn')}</article>`;return}
 
 if(page==='legal')return legal()
@@ -369,8 +387,6 @@ if(page==='quiz')return quizPage()
 if(['login','reset'].includes(page))return auth(page==='reset')
 if(['account','manager','admin','checkout','print'].includes(page)&&!user)return go('login')
 if(['account','manager','admin'].includes(page)&&dashboard()!==page&&!(page==='manager'&&user.role==='admin'))return go('403')
-;[cars,locations,options]=await Promise.all(['vehicles','locations','options'].map(s=>api(s)))
-if(user?.role==='customer')favs=(await api('favorites')).map(a=>a.vehicle_id)
 data=state('order')||defaults();if(Date.parse(data.start_at)<Date.now())data={...defaults(),vehicle_id:data.vehicle_id}
 if(page==='vehicle'){data.vehicle_id=q.get('id');return order()}
 if(page==='checkout')return user.role==='customer'?order():go('403')

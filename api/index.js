@@ -40,6 +40,33 @@ req.session=decode(cookies.ja_auth)
 next()
 })
 app.use(express.json({limit:'4mb'}))
+const reads={
+'/admin/vehicles':['vehicles'],'/admin/locations':['locations'],'/admin/tariffs':['vehicle_tariffs'],
+'/admin/options':['catalog_options'],'/admin/settings':['app_settings'],'/admin/users':['users'],
+'/admin/payments_ledger':['payments_ledger'],'/admin/payments_ledger.csv':['payments_ledger'],
+'/admin/reviews':['reviews'],'/admin/audit_logs':['audit_logs'],'/admin/kpi':['vehicles','bookings','payments_ledger'],
+'/health':['vehicles'],'/auth/me':[],'/quiz':[],'/quiz/grade':[],'/chat':['vehicles'],
+'/locations':['locations'],'/options':['catalog_options'],'/vehicles/:id':['vehicles'],
+'/vehicles':['vehicles','vehicle_tariffs','vehicle_blocks','app_settings','bookings'],
+'/bootstrap':['vehicles','vehicle_tariffs','locations','catalog_options','favorites'],
+'/reviews':['reviews'],'/documents':['user_documents'],'/documents/:id':['user_documents'],
+'/favorites':['favorites'],'/notifications':['notifications'],'/files/:id':['files'],
+'/manager/calendar':['bookings','vehicle_blocks'],'/manager/queue':['users'],
+'/bookings/quote':['vehicles','vehicle_tariffs','locations','catalog_options','app_settings','vehicle_blocks','bookings'],
+'/manager/return-quote':['bookings','inspections','inspection_damages'],
+'/bookings':['bookings','inspections','inspection_damages','payments_ledger','reviews','users'],
+'/inspections':['bookings','inspections','inspection_damages']
+}
+reads['/admin/disputes']=reads['/bookings/:id']=reads['/bookings']
+function scopeFor(path,req){
+if(!Object.hasOwn(reads,path))return null
+const tables=[...reads[path]],userId=req.session?.space===req.space?req.session.sub:null
+const sessionOnly=!tables.includes('users')
+if(userId&&sessionOnly)tables.push('users')
+if(path==='/bootstrap'&&!userId)tables.splice(tables.indexOf('favorites'),1)
+if(path==='/vehicles'&&(!req.query.start_at||!req.query.end_at))tables.splice(2,3)
+return {tables,userId,sessionOnly,fileId:req.params.id}
+}
 function route(method,path,access,handler){
 app[method]('/api'+path,async(req,res)=>{
 const write=!['get'].includes(method)&&path!=='/bookings/quote'&&path!=='/manager/return-quote'&&!['/quiz/grade','/chat'].includes(path)
@@ -49,7 +76,7 @@ let u=claims?.space===req.space?d.users.find(a=>a.id===claims.sub&&a.version===c
 if(access!=='public'){must(u,401,'login_required');must(access==='user'||access.split(' ').includes(u.role),403,'forbidden')}
 const x=method==='get'?req.query:req.body||{}
 return handler(d,u,x,req.params,req,res)
-},path==='/admin/audit_logs'||path==='/profile'&&method==='delete')
+},path==='/admin/audit_logs'||path==='/profile'&&method==='delete',write?{path}:scopeFor(path,req))
 if(write&&persistent&&['/profile','/documents'].includes(path))await transaction(req.space,true,purge).catch(()=>console.warn('purge_pending'))
 if(Buffer.isBuffer(out))return res.type('jpeg').send(out)
 if(path.endsWith('.csv'))return res.attachment('jolauto.csv').type('text/csv').send(out)
@@ -59,7 +86,15 @@ res.json(out)
 const password=z.string().min(10).refine(s=>Buffer.byteLength(s)<=72),email=z.email().max(180)
 const session=(req,res,u)=>{res.cookie('ja_auth',sign({sub:u.id,version:u.version,space:req.space}),{...opts,maxAge:28800000});return clean(u)}
 route('get','/health','public',d=>({ok:true,storage:persistent?'postgresql':'memory',vehicles:d.vehicles.length,version:1}))
-route('get','/auth/me','public',(d,u)=>({user:u?clean(u):null,demo:!persistent,accounts:persistent?[]:identities.map(a=>({name:a,email:a+'@jolauto.test',password:demoPassword}))}))
+const identity=u=>({user:u?clean(u):null,demo:!persistent,accounts:persistent?[]:identities.map(a=>({name:a,email:a+'@jolauto.test',password:demoPassword}))})
+route('get','/auth/me','public',(d,u)=>identity(u))
+route('get','/bootstrap','public',(d,u)=>({
+...identity(u),
+cars:d.vehicles.filter(v=>v.status==='available').map(v=>({...v,tariffs:d.vehicle_tariffs.filter(t=>t.vehicle_id===v.id)})),
+locations:d.locations.filter(a=>a.is_active),
+options:d.catalog_options.filter(a=>a.is_active),
+favorites:u?.role==='customer'?d.favorites.filter(a=>a.user_id===u.id).map(a=>a.vehicle_id):[]
+}))
 route('post','/auth/login','public',async(d,u,x,p,req,res)=>{
 const a=d.users.find(a=>a.email===String(x.email).trim().toLowerCase())
 must(typeof x.password==='string'&&Buffer.byteLength(x.password)<=72&&a&&await bcrypt.compare(x.password,a.password_hash),401,'credentials')
@@ -107,3 +142,4 @@ app.use((e,req,res,next)=>{let status=e instanceof z.ZodError?400:e.status||(['2
 if(status>=500)console.error(e.name,e.code||status)
 res.status(status).json({error:e instanceof z.ZodError?'invalid_input':e.status&&/^[a-z_]+$/.test(e.message)?e.message:status===500?'internal_error':'invalid_input'})})
 export default app
+
