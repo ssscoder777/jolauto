@@ -207,3 +207,5 @@ footer{grid-template-columns:1fr 1fr;gap:22px 14px;padding:24px 0}
 .payment-face{padding:18px}
 }
 @media print{footer,.role-head{display:none!important}body{display:block}}
+
+.logo{display:inline-flex;align-items:center;gap:0}.logo::before{content:"";width:1.15em;height:1.15em;background:url(/jolauto.png) center/contain no-repeat;margin-right:.26em;flex:none}@media(max-width:420px){nav .logo::before{display:none}}
