@@ -59,3 +59,88 @@ nav .row{min-width:0}.car h2{overflow-wrap:anywhere}.money{white-space:normal}.c
 @media(max-width:767px){main{padding-top:20px}.hero{margin:0}.hero h1{font-size:clamp(26px,7vw,34px)}nav{padding-block:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}nav>.links{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;gap:8px 14px;padding:4px 0}nav>.row:last-child{grid-column:2;grid-row:1;justify-content:flex-end;gap:2px}nav .icon{width:38px}nav .btn{min-height:40px}nav .links a{font-size:13px}.service-notice{font-size:11px}.bar{position:static;display:flex;flex-direction:column;align-items:stretch;padding:0;border:0}.bar button,.bar .btn{width:100%}.cost{margin-bottom:0}body:has(.cost) main{padding-bottom:32px}footer{padding-bottom:32px}.shell,.split,.duo,.grid{grid-template-columns:minmax(0,1fr)}.tabs{max-width:100%}.card{overflow-wrap:anywhere}.car>div{padding:16px}.car img{aspect-ratio:1.5}.search{margin-bottom:0}dialog.drawer{max-width:100%;width:min(100%,390px)}input[type=datetime-local]{min-width:0;box-sizing:border-box;display:block}.cost .spread{flex-wrap:wrap}.narrow{width:100%}iframe{max-width:100%}}
 
 fieldset{min-inline-size:0;border:1px solid var(--line)}legend{font-weight:650;padding:0 8px;max-width:100%;white-space:normal}.chat-log{display:flex;flex-direction:column;gap:12px;max-height:360px;overflow:auto;padding:4px}.chat-message{background:var(--bg);border-radius:12px;padding:12px;align-self:flex-start;max-width:92%;overflow-wrap:anywhere}.chat-message.from-user{background:var(--tint);align-self:flex-end;color:var(--ink)}.chat-topics .btn,.chat-topics button{font-size:13px;padding:8px 10px}.chat-message.stack{gap:8px}
+
+
+/* Shared visual system */
+:root{--g:24px;--lift:0 8px 26px #1118270a;--surface:#edf1f7}
+:root[data-theme=dark]{--lift:0 8px 26px #0004;--surface:#1b2029}
+body{font-feature-settings:"cv11","ss01";line-height:1.6}
+header{position:relative;z-index:6}
+.logo{font-size:29px;white-space:nowrap}
+nav .links a{position:relative;padding:9px 0;font-size:14px}
+nav .links a[aria-current=page]{color:var(--blue)}
+nav .links a[aria-current=page]:after{content:"";position:absolute;bottom:2px;left:0;right:0;height:2px;background:var(--blue);border-radius:3px}
+nav .links a:hover{text-decoration:none;color:var(--blue)}
+nav .row:last-child>.btn{border-radius:10px}
+.card,dialog{border-radius:16px;box-shadow:var(--lift)}
+input,select,textarea{border-radius:10px;border-color:var(--line);background:var(--bg)}
+input:hover,select:hover,textarea:hover{border-color:var(--input)}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+button,.btn{border-radius:10px;transition:background .15s,border-color .15s,color .15s}
+button:disabled{cursor:wait}
+.hero{background-image:linear-gradient(90deg,#051529d9 0%,#07192c9c 36%,#09182c0c 74%),url(/assets/almaty.webp)}
+.hero .wrap{padding-top:72px}
+.hero h1{font-size:clamp(36px,4.6vw,70px);max-width:64%}
+.search{border-radius:18px;box-shadow:0 16px 45px #101e3522;padding:24px}
+.search label{font-weight:650}
+.grid,.duo{align-items:stretch}
+.car{height:100%;display:flex;flex-direction:column;transition:box-shadow .2s,border-color .2s}
+.car:hover{box-shadow:0 12px 34px #0f172a17;border-color:var(--input)}
+.car>a:first-child{display:block;overflow:hidden}
+.car img{transition:transform .25s;object-fit:cover}
+.car:hover img{transform:scale(1.025)}
+.car>div{flex:1;gap:12px}
+.car h2{font-size:21px;line-height:1.25}
+.car p{font-size:13px}
+.car .spread{margin-top:auto;align-items:center}
+.car .spread>a{font-size:13px;padding:8px 12px;background:var(--tint);border-radius:8px}
+.car .heart{box-shadow:0 3px 12px #10182820;border-radius:12px}
+.car .heart[aria-pressed=true]{color:#c52c56}
+.money{white-space:normal;font-weight:600;letter-spacing:-.06em}
+.home-guide{display:grid;gap:20px;margin-top:22px;padding-top:32px;border-top:1px solid var(--line)}
+.guide-grid .card{gap:10px}
+.guide-grid .card>a{margin-top:auto}
+.guide-symbol{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:var(--tint);color:var(--blue);font-size:25px;font-weight:700}
+.empty-state{grid-column:1/-1;text-align:center;padding:42px 20px;align-items:center}
+.quiz-progress{display:flex;align-items:center;gap:16px;justify-content:space-between;font-size:13px;font-weight:600;padding:14px 18px}
+.quiz-progress progress{margin:0;width:48%;height:10px;accent-color:var(--blue)}
+fieldset.card legend{font-size:17px;color:var(--ink)}
+fieldset.card label{border-radius:8px;padding:8px;transition:background .15s}
+fieldset.card label:has(input:checked){background:var(--tint);color:var(--blue)}
+.chat-log{min-height:165px;border:1px solid var(--line);border-radius:12px;padding:12px}
+.chat-message{line-height:1.55}
+.tabs a.selected{font-weight:750}
+tbody tr:hover{background:var(--bg)}
+output:not(:empty){max-width:calc(100% - 24px);width:max-content;text-align:center}
+footer{font-size:13px}
+@media(max-width:1120px){.hero .wrap{padding-top:42px}.search{padding:18px}.home-guide{margin-top:12px}.guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:767px){
+ :root{--g:16px}
+ .hero{background:none}
+ .hero .wrap{padding:0}
+ .hero .wrap:before{background-image:linear-gradient(90deg,#08182b40,transparent),url(/assets/almaty.webp);border-radius:16px}
+ .hero h1{font-size:clamp(29px,7vw,39px);max-width:100%;letter-spacing:-.045em}
+ .hero p{display:block;width:100%;color:var(--sub);font-size:14px;margin:-5px 0 16px}
+ .hero small{max-width:65%;font-size:10px}
+ .search{padding:16px;border-radius:14px;box-shadow:var(--lift)}
+ nav{gap:8px;padding:10px 0}
+ nav>.links{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:18px;padding:4px 0 6px;scrollbar-width:thin}
+ nav>.links a{flex:none;white-space:nowrap;font-size:13px;padding:7px 0}
+ nav .logo{font-size:25px}
+ nav .row:last-child{gap:3px}
+ nav .row:last-child>.btn{min-height:44px}
+ nav .icon{width:40px}
+ .guide-grid{grid-template-columns:1fr}
+ .home-guide{padding-top:22px}
+ .card{border-radius:14px}
+ .car>div{padding:16px}
+ .car h2{font-size:20px}
+ .car .spread>a{padding:9px 12px}
+ .quiz-progress{gap:8px}
+ .chat-log{max-height:42dvh}
+ footer{gap:12px 18px;justify-content:flex-start}
+ footer>b{width:100%;font-size:16px}
+}
+@media(max-width:360px){nav .logo{font-size:22px}nav .row:last-child>.btn{padding-inline:6px}nav .icon{width:32px}.money{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+@media print{.card{box-shadow:none}}
