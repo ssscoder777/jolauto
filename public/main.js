@@ -109,6 +109,19 @@ const counts=page==='manager'?[['pickup','Выдача|Беру','confirmed'],['
 main.innerHTML=`<section class="role-head"><div><small>${l(roleTitle[page])}</small><h2>${e(user.full_name)}</h2></div><div class="role-counts">${counts.map(([key,label,state])=>`<a href="#${key}"><strong>${orders.filter(b=>b.status===state).length}</strong>${l(label)}</a>`).join('')}</div></section><div class="shell workspace"><aside class="card tabs stick">${[...items,['notices','Уведомления|Хабарландырулар']].map(([k,v])=>link('#'+k,v,tab===k?'selected':'')).join('')}${btn('Выйти|Шығу','logout','','link')}</aside><div class="stack vspace">${body}</div></div>`}
 const fileInput=(s,k,req=true)=>input(s,k,'','file','accept="image/jpeg,image/png,image/webp" '+(req?'required':''))
 const pic=a=>`<a href="${e(a)}" target="_blank" rel="noopener"><img class="evidence" src="${e(a)}" alt=""></a>`
+const returned=b=>b.inspections?.find(i=>i.type==='return')
+const archived=b=>['cancelled','rejected','completed','no_show'].includes(b.status)||!!returned(b)
+function settlement(b){
+const act=returned(b)
+if(!act)return ''
+const rate=Number(b.terms?.km),km=rate>0?act.mileage_overage_fee/rate:0
+const review=b.status==='disputed'
+return `<section class="stack"><div class="spread"><strong class="green">✓ ${l('Автомобиль возвращён|Көлік қайтарылды')}</strong><small>${dt(act.signed_at)}</small></div>
+${km?pair('Перепробег|Артық жүріс',km+' км × '+money(rate)+' = '+money(act.mileage_overage_fee)):''}
+${act.fuel_fee?pair('Топливо|Жанармай',money(act.fuel_fee)):''}
+${act.late_fee?pair('Опоздание|Кешігу',money(act.late_fee)):''}
+${review?'<p>'+l('Аренда закончена. Решение по депозиту принимает администратор.|Жалдау аяқталды. Кепіл бойынша шешімді әкімші қабылдайды.')+'</p>':''}
+${review&&b.disputed_comment_customer?tag('Апелляция отправлена|Шағым жіберілді'):''}</section>`}
 function summary(b){return `<div class="spread"><code>${e(b.id)}</code>${tag(b.status)}</div><h3>${model(findCar(b))} · ${money(b.final_total)}</h3><p>${dt(b.start_at)} → ${dt(b.end_at)}</p>`}
 function evidence(b){return b.inspections.map(i=>`<section class="stack"><h3>${l(i.type==='pickup'?'Выдача|Беру':'Возврат|Қайтару')} · ${dt(i.signed_at)}</h3><div class="pics">${i.photos_json.map(pic).join('')}</div><p>${i.odometer_km} км · ${i.fuel_level} L · ${l('Подписано|Қол қойылды')}</p>${i.damages.map(a=>`<div class="row"><div style="width:100px">${pic(a.photo_path)}</div>${e(a.zone)} · ${e(a.damage_type)} · ${e(a.comment)}</div>`).join('')}${i.type==='return'?fees(i):''}</section>`).join('')}
 function fees(r){return pair('Перепробег|Артық жүріс',money(r.mileage_overage_fee))+pair('Топливо|Жанармай',money(r.fuel_fee))+pair('Опоздание|Кешігу',money(r.late_fee))}
@@ -154,9 +167,9 @@ if(!b.payments?.length)return ''
 const kinds={extension_fee:'Продление|Ұзарту',prepayment:'Предоплата|Алдын ала төлем',deposit_hold:'Резерв депозита|Кепілді резервтеу',deposit_refund:'Возврат депозита|Кепілді қайтару',rental:'Начисление|Есептеу',refund:'Возврат|Қайтару',deposit_capture:'Удержание|Ұстап қалу'}
 return `<details class="ledger" open><summary>${l('Квитанция|Түбіртек')} · ${e(b.id)}</summary>${b.payments.map(a=>`<div class="spread"><div>${l(kinds[a.note==='refund'?'refund':a.kind]||e(a.kind))}<br><small>${dt(a.created_at)}</small></div><strong>${money(a.amount)}</strong></div>`).join('')}<small>${l('Без списания средств. Не является фискальным чеком.|Ақша алынбайды. Фискалдық чек емес.')}</small></details>`}
 function journey(b){
-const position={pending:1,awaiting_verification:1,confirmed:2,active:3,return_pending:3,disputed:3,completed:4}[b.status]
+const position={pending:1,awaiting_verification:1,confirmed:2,active:3,return_pending:3,disputed:returned(b)?4:3,completed:4}[b.status]
 if(position==null)return ''
-const hint={pending:'Загрузите два образца документов для проверки.|Тексеру үшін екі құжат үлгісін жүктеңіз.',awaiting_verification:'Документы ожидают проверки менеджером.|Құжаттарды менеджер тексереді.',confirmed:'Передайте код менеджеру при выдаче.|Көлікті алу кезінде кодты менеджерге беріңіз.',active:'Готовы вернуть автомобиль? Запросите осмотр ниже.|Көлікті қайтару үшін төменде тексеруге өтінім беріңіз.',return_pending:'Запрос отправлен. Ожидайте акта менеджера.|Өтінім жіберілді. Менеджер актісін күтіңіз.',disputed:'Проверьте начисления и акт осмотра.|Есеп пен тексеру актісін қараңыз.',completed:'Аренда завершена.|Жалдау аяқталды.'}
+const hint={pending:'Загрузите два образца документов для проверки.|Тексеру үшін екі құжат үлгісін жүктеңіз.',awaiting_verification:'Документы ожидают проверки менеджером.|Құжаттарды менеджер тексереді.',confirmed:'Передайте код менеджеру при выдаче.|Көлікті алу кезінде кодты менеджерге беріңіз.',active:'Готовы вернуть автомобиль? Запросите осмотр ниже.|Көлікті қайтару үшін төменде тексеруге өтінім беріңіз.',return_pending:'Запрос отправлен. Ожидайте акта менеджера.|Өтінім жіберілді. Менеджер актісін күтіңіз.',disputed:'Расчёт на рассмотрении.|Есеп қаралуда.',completed:'Аренда завершена.|Жалдау аяқталды.'}
 return `<div class="journey">${['Оплата|Төлем','Проверка|Тексеру','Выдача|Беру','Возврат|Қайтару','Итог|Нәтиже'].map((t,i)=>`<span class="${i<position?'done':i===position?'current':''}">${l(t)}</span>`).join('')}</div><p>${l(hint[b.status])}</p>`}
 async function account(){let items=[['all','Моя аренда|Жалдау'],['docs','Документы|Құжаттар'],['favorites','Избранное|Таңдаулы'],['history','История|Тарих'],['profile','Профиль и безопасность|Профиль және қауіпсіздік']]
 tab||='all';let body=''
@@ -167,7 +180,11 @@ const docs=await api('documents')
 body=`<div class="spread"><div class="row" id="docSummary">${tag(user.doc_status)}<strong>${docs.length} / 2</strong></div>${link('#all','К бронированиям →|Броньдарға →')}</div><p>${l('Используйте только вымышленные данные. Выберите образец или загрузите изображение до 2 МБ. Не отправляйте настоящие документы.|Тек ойдан шығарылған деректерді пайдаланыңыз. Үлгіні таңдаңыз немесе 2 МБ дейінгі сурет жүктеңіз. Нақты құжаттарды жібермеңіз.')}</p><div class="duo doc-list">${['license','id_card'].map(k=>documentCard(k,docs.find(a=>a.doc_type===k))).join('')}</div>`
 }
 if(tab==='profile')body=`<form id="pass" class="stack card"><h2>${e(user.full_name)}</h2>${input('Текущий пароль|Қазіргі құпиясөз','current','','password')+input('Новый пароль · 10+|Жаңа құпиясөз · 10+','password','','password')+btn('Сменить пароль|Құпиясөзді ауыстыру')}</form><section class="card stack">${link('/legal.html','Закон РК № 94-V|ҚР № 94-V Заңы')+btn('Отозвать согласие и удалить аккаунт|Келісімді қайтарып, аккаунтты жою','erase','','alt danger')}</section>`
-if(['all','history'].includes(tab))body=orders.filter(b=>['cancelled','rejected','completed','no_show'].includes(b.status)===(tab==='history')).map(b=>`<article class="card stack">${summary(b)+journey(b)+ledger(b)}${b.pickup_code_4d?`<b class="money blue">${l('Код выдачи|Алу коды')} · ${b.pickup_code_4d}</b>`:''}<div class="actions">${['pending','awaiting_verification'].includes(b.status)?link('#docs','Проверить документы|Құжаттарды тексеру','btn'):''}${b.status==='active'?btn('Помощь / ДТП|Көмек / ЖКО','help')+btn('Вернуть авто|Қайтару','return',b.id,'alt'):''}${['active','confirmed'].includes(b.status)?btn('Продлить|Ұзарту','extend',b.id,'alt'):''}${['pending','awaiting_verification','confirmed'].includes(b.status)?btn('Отменить|Бас тарту','cancel',b.id,'alt'):''}${b.status==='completed'&&b.review?'<span class="tag">★ '+b.review.rating+' · '+l('Отзыв отправлен|Пікір жіберілді')+'</span>':b.status==='completed'?btn('Оставить отзыв|Пікір жазу','review',b.id):''}${b.status==='disputed'?btn('Подать апелляцию|Шағым беру','appeal',b.id):''}${link('/print.html?id='+b.id,'Договор и акт|Шарт пен акт')}</div>${e(b.disputed_comment_customer)}${b.status==='disputed'?evidence(b):''}</article>`).join('')
+if(['all','history'].includes(tab))body=orders.filter(b=>archived(b)===(tab==='history')).map(b=>`<article class="card stack">${summary(b)+journey(b)+settlement(b)+ledger(b)}${b.pickup_code_4d?`<b class="money blue">${l('Код выдачи|Алу коды')} · ${b.pickup_code_4d}</b>`:''}<div class="actions">${['pending','awaiting_verification'].includes(b.status)?link('#docs','Проверить документы|Құжаттарды тексеру','btn'):''}${b.status==='active'?btn('Помощь / ДТП|Көмек / ЖКО','help')+btn('Вернуть авто|Қайтару','return',b.id,'alt'):''}${['active','confirmed'].includes(b.status)?btn('Продлить|Ұзарту','extend',b.id,'alt'):''}${['pending','awaiting_verification','confirmed'].includes(b.status)?btn('Отменить|Бас тарту','cancel',b.id,'alt'):''}${b.status==='completed'&&b.review?'<span class="tag">★ '+b.review.rating+' · '+l('Отзыв отправлен|Пікір жіберілді')+'</span>':b.status==='completed'?btn('Оставить отзыв|Пікір жазу','review',b.id):''}${b.status==='disputed'&&!b.disputed_comment_customer?btn('Подать апелляцию|Шағым беру','appeal',b.id):''}${link('/print.html?id='+b.id,'Договор и акт|Шарт пен акт')}</div>${e(b.disputed_comment_customer)}${b.status==='disputed'?evidence(b):''}</article>`).join('')
+if(tab==='all'&&orders.some(returned)){
+const count=orders.filter(b=>returned(b)&&b.status==='disputed').length
+body=`<div class="card spread"><div class="stack"><b>${l('Возвращённые автомобили|Қайтарылған көліктер')}</b>${count?'<p>'+l('На рассмотрении у администратора|Әкімші қарауында')+' · '+count+'</p>':''}</div>${link('#history','Открыть историю →|Тарихты ашу →','btn alt')}</div>`+body
+}
 shell(items,`<h1>${l(items.find(a=>a[0]===tab)?.[1]||'Уведомления|Хабарландырулар')}</h1>`+(body||(page==='account'?empty():'<section class="card"><p>'+l('В этом разделе пока нет записей|Бұл бөлімде әзірге жазба жоқ')+'</p></section>')))}
 
 let clients=[],days=14,range=0,inspectOrder,adminRows=[]
@@ -180,7 +197,7 @@ let dates=Array.from({length:days},(_,i)=>new Date(start+i*86400000).toLocaleDat
 let width=days*68,px=t=>(Date.parse(t)-start)/86400000*68
 return `<div class="row">${btn('←','period','-1','alt')+btn('14','days','14',days===14?'':'alt')+btn('30','days','30',days===30?'':'alt')+btn('→','period','1','alt')+btn('+ Ручная бронь|+ Қолмен брондау','manual')+btn('Блокировка на ТО/мойку|Сервиске не жууға жабу','block','','alt')}</div><small>${l('Серая полоса · подготовка|Сұр жолақ · дайындау')} · ${calendar.buffer} h</small><div class="scroll card"><div class="gantt" style="width:${width+155}px"><div>Алматы</div><div>${dates.map(s=>'<b class="day">'+s+'</b>').join('')}</div>${cars.map(v=>`<div>${model(v)}<br><small>${e(v.plate_masked)}</small></div><div class="track" style="overflow:hidden">${[...calendar.bookings,...calendar.blocks].filter(a=>a.vehicle_id===v.id).map(a=>`<button class="slot ${a.type?'block':''}" data-action="${a.type?'unblock':'booking'}" data-id="${a.id}" title="${dt(a.start_at)} — ${dt(a.end_at)}" style="left:${px(a.start_at)}px;width:${px(a.end_at)-px(a.start_at)}px;padding:0;border:0">${a.type?l(status[a.type]):e(a.id)}</button><i class="slot pad" style="left:${px(a.end_at)}px;width:${calendar.buffer*68/24}px"></i>`).join('')}</div>`).join('')}</div></div>`}
 function manual(block){let v=cars.map(a=>[a.id,model(a)+' · '+e(a.plate_masked)]);modal(block?'Блокировка|Бұғаттау':'Ручная бронь|Қолмен брондау',`<form id="${block?'block':'manual'}" class="stack">${select('Автомобиль|Көлік','vehicle_id',v)}${block?select('Тип|Түрі','type',['maintenance','wash','other'].map(a=>[a,l(status[a])]))+input('Причина|Себеп','note'):select('Клиент','user_id',clients.map(a=>[a.id,e(a.full_name)]))+select('Пакет','protection_tier',options.filter(a=>a.kind==='protection').map(a=>[a.code,text(a)]))}${block?input('Начало|Басы','start',local(data.start_at),'datetime-local')+input('Конец|Соңы','end',local(data.end_at),'datetime-local'):routeFields(data)+check('Другая точка возврата|Басқа жерде қайтару','oneway',true)}${btn('Сохранить|Сақтау')}</form>`)}
-async function manager(){let items=[['calendar','Расписание|Кесте'],['queue','Проверка документов|Құжаттарды тексеру'],['pickup','Выдача|Беру'],['return','Возврат|Қайтару']]
+async function manager(){let items=[['calendar','Расписание|Кесте'],['queue','Проверка документов|Құжаттарды тексеру'],['pickup','Выдача|Беру'],['return','Возврат|Қайтару'],['history','Принятые авто|Қабылданған көліктер']]
 tab||='calendar';let body=''
 let calendar,docs
 if(tab==='calendar'||tab==='queue'){
@@ -191,6 +208,7 @@ if(tab==='calendar')calendar=result;else docs=result
 if(tab==='calendar')body=schedule(calendar)
 if(tab==='notices')body=await notices()
 if(tab==='queue'){body=clients.filter(r=>['pending','rejected'].includes(r.doc_status)).map(c=>`<article class="card stack"><h3>${e(c.full_name)}</h3>${tag(c.doc_status)}<div class="duo">${docs.filter(a=>a.user_id===c.id).map(a=>`<div>${tag(a.doc_type)} · ${dt(a.expires_at)} ${pic(a.file_path)}<p>${e(a.reject_reason)}</p></div>`).join('')}</div>${c.doc_status==='pending'?'<div class="row">'+btn('Одобрить|Мақұлдау','approve',c.id)+btn('Пересъёмка|Қайта түсіру','reject',c.id,'alt')+'</div>':''}</article>`).join('')}
+if(tab==='history')body=orders.filter(returned).sort((a,b)=>Date.parse(returned(b).signed_at)-Date.parse(returned(a).signed_at)).map(b=>`<article class="card stack">${summary(b)+settlement(b)+link('/print.html?id='+b.id,'Договор и акт|Шарт пен акт')}</article>`).join('')
 if(['pickup','return'].includes(tab))body=orders.slice().sort((a,b)=>Number(b.status==='return_pending')-Number(a.status==='return_pending')).filter(b=>tab==='pickup'?b.status==='confirmed':['return_pending','active'].includes(b.status)).map(b=>`<article class="card stack">${summary(b)}<p>${text(loc(tab==='return'?b.return_location_id:b.pickup_location_id),'name')}</p>${btn('Начать осмотр|Тексеруді бастау','inspect',b.id)}</article>`).join('')
 shell(items,'<h1>'+l(items.find(a=>a[0]===tab)?.[1]||'Уведомления|Хабарландырулар')+'</h1>'+(body||(page==='account'?empty():'<section class="card"><p>'+l('В этом разделе пока нет записей|Бұл бөлімде әзірге жазба жоқ')+'</p></section>')))}
 function openInspection(b){
@@ -208,7 +226,7 @@ const bmp=await createImageBitmap(file);let canvas=document.createElement('canva
 async function samples(){let inputs=$$('#inspection input[type=file]');await Promise.all(inputs.map(async(a,i)=>{let dt=new DataTransfer(),b=await (await fetch('/assets/view'+Math.min(i,5)+'.jpg')).blob();dt.items.add(new File([b],'sample-'+i+'.jpg',{type:'image/jpeg'}));a.files=dt.files}));toast(l('Фото добавлены|Суреттер қосылды'))}
 function meter(x){return {odometer_km:Number(x.odometer_km),fuel_level:Number(x.fuel_level),booking_id:inspectOrder.id}}
 async function submitInspection(x){let photos_json=x.sampleViews?['front','rear','left','right','panel'].map(k=>'sample:'+k):await Promise.all([0,1,2,3,4].map(i=>imageData(x['photo'+i]))),damages=await Promise.all($$('[data-damage]').map(async a=>{let zone=a.dataset.damage;return {zone,damage_type:x['type-'+zone],comment:x['note-'+zone],photo:x.sampleViews?'sample:damage':await imageData(x['file-'+zone])}}))
-let b=await post('inspections',{...meter(x),type:inspectOrder.status==='confirmed'?'pickup':'return',pickup_code_4d:x.pickup_code_4d,photos_json,damages,signed:!!x.signed,notes:x.notes});main.innerHTML=`<article class="card narrow stack"><h1>${l(b.status==='active'?'Выдача оформлена|Көлік берілді':'Возврат оформлен|Көлік қайтарылды')}</h1>${summary(b)+ledger(b)}${link('/print.html?id='+b.id,'Договор и акт →|Шарт пен акт →','btn')+link('/manager.html#return','К возвратам|Қайтаруларға','btn alt')}</article>`;scrollTo(0,0)}
+let b=await post('inspections',{...meter(x),type:inspectOrder.status==='confirmed'?'pickup':'return',pickup_code_4d:x.pickup_code_4d,photos_json,damages,signed:!!x.signed,notes:x.notes});main.innerHTML=`<article class="card narrow stack"><h1>${l(b.status==='active'?'Выдача оформлена|Көлік берілді':'Возврат оформлен|Көлік қайтарылды')}</h1>${summary(b)+settlement(b)+ledger(b)}${link('/print.html?id='+b.id,'Договор и акт →|Шарт пен акт →','btn')+link('/manager.html#return','К возвратам|Қайтаруларға','btn alt')}</article>`;scrollTo(0,0)}
 const adminItems=[['kpi','Обзор|Шолу'],['vehicles','Автопарк|Көліктер'],['tariffs','Тарифы|Тарифтер'],['locations','Локации|Мекендер'],['options','Опции|Қызметтер'],['settings','Настройки|Баптау'],['users','Пользователи|Қолданушылар'],['disputes','Споры|Даулар'],['payments_ledger','Реестр платежей|Төлем тізілімі'],['reviews','Отзывы|Пікірлер'],['audit_logs','Журнал действий|Әрекеттер журналы']]
 const resources=['vehicles','tariffs','locations','options','settings']
 function editor(r){let keys=Object.keys(r||adminRows[0]||{}).filter(k=>k!=='id')
@@ -229,7 +247,7 @@ if(tab==='notices')body=await notices()
 if(tab==='kpi'){body='<div class="grid metrics">'+['vehicles','active','disputes'].map(s=>`<article class="card stack">${l(status[s])}<h2>${rows[s]}</h2></article>`).join('')+'</div><div class="duo">'+['income','bookings'].map((s,j)=>`<div class="card stack"><h3>${l(status[s])}</h3><div class="chart ${j?'other':''}">${rows[s].map((n,i)=>`<div title="${n}"><span>${j?n:Math.round(n/1000)+'k'}</span><i style="height:${Math.max(2,120*Math.abs(n)/Math.max(1,...rows[s].map(Math.abs)))}px"></i>${rows.days[i].slice(-2)}</div>`).join('')}</div><small>${rows.days[0]} — ${rows.days[6]}</small></div>`).join('')+'</div>'}
 if(resources.includes(tab))body=(tab==='settings'?'':'<div>'+btn('+ Добавить|+ Қосу','new')+'</div>')+table(['Запись|Жазба','Значение|Мән',''],rows.map(a=>[e(a.brand?[a.brand,a.model,a.plate_masked].join(' · '):a['name_'+lang]||a['title_'+lang]||a.plate_masked||l(status[a.key]||a.key)||a.vehicle_id),tab==='tariffs'?model(vehicle(a.vehicle_id)||{brand:a.vehicle_id,model:''})+' · '+a.min_days+'–'+(a.max_days||'∞')+' · '+money(a.daily_rate):e(a.value_json??a.status??(a.is_active?l('Активно|Белсенді'):l('Скрыто|Жасырылған'))),btn('Изменить|Өзгерту','edit',a.id||a.key,'link')+btn(tab==='settings'?'Сбросить|Тазарту':tab==='tariffs'?'Удалить|Жою':'Скрыть|Жасыру','remove',a.id||a.key,'link danger')]))
 if(tab==='users')body=table(['Пользователь|Қолданушы','Контакт','Роль|Рөл',''],rows.map(a=>[e(a.full_name),e(a.email)+' '+e(a.phone),e(a.role),a.id===user.id?'—':btn('Роль|Рөл','role',a.id,'link')+btn(a.is_blocked?'Разблокировать|Бұғаттан шығару':'Блокировать|Бұғаттау','ban',a.id,'link')]))
-if(tab==='disputes')body=rows.map(b=>`<article class="stack card">${summary(b)+evidence(b)}<h3>${l('Апелляция|Шағым')}</h3><p>${e(b.disputed_comment_customer||'—')}</p>${pair('Депозит|Кепіл',money(b.deposit_amount))+btn('Решение по депозиту|Кепіл туралы шешім','resolve',b.id)}</article>`).join('')
+if(tab==='disputes')body=rows.map(b=>`<article class="stack card">${summary(b)+settlement(b)+evidence(b)}<h3>${l('Апелляция|Шағым')}</h3><p>${e(b.disputed_comment_customer||'—')}</p>${pair('Депозит|Кепіл',money(b.deposit_amount))+btn('Решение по депозиту|Кепіл туралы шешім','resolve',b.id)}</article>`).join('')
 if(tab==='reviews')body=rows.map(r=>`<article class="stack card"><strong>★ ${r.rating} · ${e(r.comment)}</strong><p>${e(r.admin_reply)}</p><div class="row">${btn(r.is_hidden?'Показать|Көрсету':'Скрыть|Жасыру','hide',r.id,'alt')+btn('Ответить|Жауап беру','reply',r.id)}</div></article>`).join('')
 if(tab==='payments_ledger')body=`<div class="row">${link('/api/admin/payments_ledger.csv','Экспорт CSV|CSV жүктеу','btn')+btn('+ Штраф ПДД / Сергек|+ ЖҚЕ айыппұлы / Сергек','fine','','alt')}</div>`+table(['Дата|Күні','ID','Тип|Түрі','Сумма|Сома',''],rows.map(a=>[dt(a.created_at),e(a.booking_id),e(a.kind),money(a.amount),e(a.note)]))
 if(tab==='audit_logs')body=`<form id="audit" class="duo card">${['entity_id','actor_id','action','entity_type','from','to'].map(k=>input(l(status[k]||k),k,new URLSearchParams(params).get(k)||'',['from','to'].includes(k)?'date':'text','')).join('')}${btn('Фильтровать|Сүзу')}</form>`+table(['Дата|Күні','Событие|Оқиға','ID',''],rows.map(a=>[dt(a.created_at),e(a.action),e(a.entity_id),btn('Детали|Толығырақ','diff',a.id,'link')]))
@@ -362,11 +380,28 @@ if(number===viewNumber)scrollTo(0,0)
 }).catch(err=>{toast(err.message);if(number===viewNumber)refresh()})
 }
 window.addEventListener('hashchange',switchView)
+let pollingOrders=false
+async function syncOrders(){
+if(!sessionReady||!user||page!=='account'||!['all','history'].includes(tab)||document.hidden||dialog.open||pollingOrders||main.hasAttribute('aria-busy'))return
+const version=viewNumber,previous=orders
+pollingOrders=true
+try{
+const next=await api('bookings')
+if(version!==viewNumber||dialog.open||document.hidden||orders!==previous||main.hasAttribute('aria-busy'))return
+const key=list=>JSON.stringify(list.map(b=>[b.id,b.status,b.end_at,b.final_total,b.disputed_comment_customer,b.payments?.length,b.inspections?.length,b.review?.rating]))
+if(key(next)===key(previous))return
+orders=next
+await account()
+if(tab==='all'&&next.some(b=>returned(b)&&previous.some(a=>a.id===b.id&&!archived(a))))toast(l('Возврат принят. Заказ в истории.|Көлік қабылданды. Тапсырыс тарихта.'))
+}catch{}finally{pollingOrders=false}
+}
+if(page==='account')setInterval(syncOrders,15000)
 async function checkSession(){
 if(!sessionReady||document.hidden)return
 try{
 const current=await api('auth/me')
 if(current.user?.id!==user?.id||current.user?.role!==user?.role)return refresh()
+if(page==='account'&&['all','history'].includes(tab))return syncOrders()
 if(user&&current.user.doc_status!==user.doc_status&&page==='account'&&!document.querySelector('form[data-form="docs"] input[type=file]:valid'))switchView()
 }catch{}
 }
