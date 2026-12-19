@@ -12,8 +12,8 @@ let timer
 function toast(s){let out=$('output');if(dialog.open)dialog.append(out);else document.body.append(out);out.textContent=s;clearTimeout(timer);timer=setTimeout(()=>out.textContent='',4500)}
 function modal(t,s,cls=''){if(dialog.contains($('output')))document.body.append($('output'));dialog.className=cls;dialog.innerHTML=`<div class="spread"><h2 id="dialog-title">${l(t)}</h2><button type="button" class="icon" data-action="close" aria-label="${l('Закрыть|Жабу')}">×</button></div><br>${s}`;dialog.setAttribute('aria-labelledby','dialog-title');if(!dialog.open)dialog.showModal()}
 async function api(path,data,method=data?'POST':'GET'){
-let res=await fetch('/api/'+path,{method,signal:AbortSignal.timeout(25000),credentials:'same-origin',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined})
-let v=await res.json().catch(()=>({error:'service_unavailable'}))
+let res=await fetch('/api/'+path,{method,cache:'no-store',signal:AbortSignal.timeout(25000),credentials:'same-origin',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined})
+let v=await res.json().catch(()=>{throw Error(l(errors.service_unavailable))})
 if(!res.ok){if(res.status===403&&v.error==='forbidden')location.assign('/403.html');if(res.status===401&&v.error==='login_required')location.assign('/login.html');throw Error(l(errors[v.error]||errors[res.status]||'Проверьте данные|Деректерді тексеріңіз'))}
 return v}
 const post=(p,x={})=>api(p,x),state=key=>JSON.parse(sessionStorage.getItem(key)||'null'),save=(k,o)=>sessionStorage.setItem(k,JSON.stringify(o))
@@ -106,6 +106,39 @@ function fees(r){return pair('Перепробег|Артық жүріс',money(
 function receipt(b){main.innerHTML=`<article class="card stack"><div class="spread"><h1>JolAuto · ${l('Договор и акт|Шарт пен акт')}</h1>${btn('Печать / PDF|Басып шығару / PDF','print')}</div>${summary(b)}<p>${e(user.full_name)} · ${e(findCar(b).plate_masked)}</p><p>${e(loc(b.pickup_location_id)?.name_ru)} → ${e(loc(b.return_location_id)?.name_ru)}</p><p>${l('Аренда ТС без экипажа · ГК РК, ст. 594-1|Экипажсыз көлік жалдау · ҚР АК 594-1-бап')}</p>${pair('Депозит|Кепіл',money(b.deposit_amount))+pair('Лимит|Шек',b.terms.mileage*b.days+' км')+evidence(b)}<hr>${b.payments.map(p=>pair(e(p.kind),money(p.amount))).join('')}<p>${l('Арендатор ____________________   Менеджер ____________________|Жалға алушы ____________________   Менеджер ____________________')}</p></article>`}
 async function notices(){return (await api('notifications')).reverse().map(n=>`<article class="card stack"><h3>${text(n)}</h3><p>${text(n,'body')}</p>${n.is_read?'':btn('Прочитано|Оқылды','read',n.id,'alt')}</article>`).join('')}
 function empty(){return `<div class="card stack"><p>${l('Здесь пока нет записей|Әзірше жазбалар жоқ')}</p>${link('/catalog.html','В каталог|Каталогқа')}</div>`}
+function documentCard(k,a){
+const title=l(k==='license'?'Водительское удостоверение|Жүргізуші куәлігі':'Удостоверение личности|Жеке куәлік')
+return `<form class="stack card doc-card" data-form="docs" data-id="${k}"><h3>${title}</h3>
+${a?`<div class="row">${tag(a.reject_reason?'rejected':a.verified_at?'verified':'pending')}${link(a.file_path,'Открыть файл|Файлды ашу')}</div><small>${l('Срок действия|Жарамдылық мерзімі')} · ${local(a.expires_at).slice(0,10)}</small>`:''}
+${a?.reject_reason?'<strong class="danger">'+e(a.reject_reason)+'</strong>':''}
+<div class="doc-preview"><img alt="${title}" ${a?'src="'+e(a.file_path)+'"':'hidden'}><span ${a?'hidden':''}>JPG · PNG · WebP</span></div>
+${fileInput('Изображение|Сурет','image')+btn('Выбрать образец|Үлгіні таңдау','docSample',k,'alt')+input('Действует до|Жарамды күні','expiry','','date','required min="'+local(new Date().toISOString()).slice(0,10)+'"')}
+<small class="doc-state" role="status"></small>${btn(a?'Заменить документ|Құжатты ауыстыру':'Загрузить документ|Құжатты жүктеу')}</form>`
+}
+async function loadSample(f){
+const canvas=document.createElement('canvas');canvas.width=760;canvas.height=440
+const ctx=canvas.getContext('2d')
+ctx.fillStyle='#123263';ctx.fillRect(0,0,760,440);ctx.fillStyle='#fff';ctx.font='bold 36px Arial';ctx.fillText('JolAuto',44,70)
+ctx.fillStyle='#a6ceff';ctx.font='bold 28px Arial';ctx.fillText(l('ОБРАЗЕЦ / НЕ ДОКУМЕНТ|ҮЛГІ / ҚҰЖАТ ЕМЕС'),44,160)
+ctx.fillStyle='#fff';ctx.font='bold 32px Arial';ctx.fillText(f.querySelector('h3').textContent,44,245,670)
+const expiry=local(new Date(Date.now()+1095*86400000).toISOString()).slice(0,10)
+ctx.font='24px Arial';ctx.fillText(l('Действует до|Жарамды күні')+' · '+expiry,44,350)
+const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9))
+const file=new File([blob],'JolAuto-'+f.dataset.id+'.jpg',{type:'image/jpeg'})
+const transfer=new DataTransfer();transfer.items.add(file);f.elements.image.files=transfer.files;f.elements.expiry.value=expiry
+f.elements.image.dispatchEvent(new Event('change',{bubbles:true}))
+}
+async function previewDocument(f){
+const field=f.elements.image,file=field.files[0],img=f.querySelector('img'),msg=f.querySelector('.doc-state')
+if(!file)return
+msg.textContent='…';msg.classList.remove('danger')
+try{
+const src=await imageData(file)
+if(field.files[0]!==file)return
+img.src=src;img.hidden=false;f.querySelector('.doc-preview span').hidden=true
+msg.textContent=file.name+' · '+Math.ceil(file.size/1024)+' KB'
+}catch(err){if(field.files[0]!==file)return;field.value='';img.hidden=true;f.querySelector('.doc-preview span').hidden=false;msg.classList.add('danger');msg.textContent=l('Выберите JPG, PNG или WebP до 2 МБ.|2 МБ дейінгі JPG, PNG немесе WebP таңдаңыз.')}
+}
 async function accountReload(){orders=await api('bookings');await account()}
 function ledger(b){
 if(!b.payments?.length)return ''
@@ -120,7 +153,10 @@ async function account(){let items=[['all','Моя аренда|Жалдау'],[
 tab||='all';let body=''
 if(tab==='favorites')body=`<div class="duo">${cars.filter(v=>favs.includes(v.id)).map(card).join('')||empty()}</div>`
 if(tab==='notices')body=await notices()
-if(tab==='docs'){let docs=await api('documents');body=tag(user.doc_status)+link('/account.html','К бронированиям →|Броньдарға →')+`<p>${l('Только синтетические изображения до 2 МБ. Номер и углы должны быть видны.|Тек 2 МБ дейінгі жасанды суреттер. Нөмір мен бұрыштар көрінсін.')}</p>`+['license','id_card'].map(k=>{let a=docs.find(a=>a.doc_type===k);return `<form class="stack card" data-form="docs" data-id="${k}"><h3>${l(k==='license'?'Водительское удостоверение|Жүргізуші куәлігі':'Удостоверение личности|Жеке куәлік')}</h3>${a?link(a.file_path,'Открыть файл|Файлды ашу'):''}<strong class="danger">${e(a?.reject_reason)}</strong>${input('Действует до|Жарамды күні','expiry','','date')+(user.email==='show.customer@jolauto.test'?check('Приложить образец документа|Құжат үлгісін тіркеу','useSample',false,'required'):fileInput('Фото','image'))+btn(a?.reject_reason?'Переснять и отправить|Қайта түсіріп жіберу':'Загрузить|Жүктеу')}</form>`}).join('')}
+if(tab==='docs'){
+const docs=await api('documents')
+body=`<div class="spread"><div class="row" id="docSummary">${tag(user.doc_status)}<strong>${docs.length} / 2</strong></div>${link('#all','К бронированиям →|Броньдарға →')}</div><p>${l('Используйте только вымышленные данные. Выберите образец или загрузите изображение до 2 МБ. Не отправляйте настоящие документы.|Тек ойдан шығарылған деректерді пайдаланыңыз. Үлгіні таңдаңыз немесе 2 МБ дейінгі сурет жүктеңіз. Нақты құжаттарды жібермеңіз.')}</p><div class="duo doc-list">${['license','id_card'].map(k=>documentCard(k,docs.find(a=>a.doc_type===k))).join('')}</div>`
+}
 if(tab==='profile')body=`<form id="pass" class="stack card"><h2>${e(user.full_name)}</h2>${input('Текущий пароль|Қазіргі құпиясөз','current','','password')+input('Новый пароль · 10+|Жаңа құпиясөз · 10+','password','','password')+btn('Сменить пароль|Құпиясөзді ауыстыру')}</form><section class="card stack">${link('/legal.html','Закон РК № 94-V|ҚР № 94-V Заңы')+btn('Отозвать согласие и удалить аккаунт|Келісімді қайтарып, аккаунтты жою','erase','','alt danger')}</section>`
 if(['all','history'].includes(tab))body=orders.filter(b=>['cancelled','rejected','completed','no_show'].includes(b.status)===(tab==='history')).map(b=>`<article class="card stack">${summary(b)+journey(b)+ledger(b)}${b.pickup_code_4d?`<b class="money blue">${l('Код выдачи|Алу коды')} · ${b.pickup_code_4d}</b>`:''}<div class="actions">${['pending','awaiting_verification'].includes(b.status)?link('#docs','Проверить документы|Құжаттарды тексеру','btn'):''}${b.status==='active'?btn('Помощь / ДТП|Көмек / ЖКО','help')+btn('Вернуть авто|Қайтару','return',b.id,'alt'):''}${['active','confirmed'].includes(b.status)?btn('Продлить|Ұзарту','extend',b.id,'alt'):''}${['pending','awaiting_verification','confirmed'].includes(b.status)?btn('Отменить|Бас тарту','cancel',b.id,'alt'):''}${b.status==='completed'&&b.review?'<span class="tag">★ '+b.review.rating+' · '+l('Отзыв отправлен|Пікір жіберілді')+'</span>':b.status==='completed'?btn('Оставить отзыв|Пікір жазу','review',b.id):''}${b.status==='disputed'?btn('Подать апелляцию|Шағым беру','appeal',b.id):''}${link('/print.html?id='+b.id,'Договор и акт|Шарт пен акт')}</div>${e(b.disputed_comment_customer)}${b.status==='disputed'?evidence(b):''}</article>`).join('')
 shell(items,`<h1>${l(items.find(a=>a[0]===tab)?.[1]||'Уведомления|Хабарландырулар')}</h1>`+(body||(page==='account'?empty():'<section class="card"><p>'+l('В этом разделе пока нет записей|Бұл бөлімде әзірге жазба жоқ')+'</p></section>')))}
@@ -192,6 +228,7 @@ function simple(id,k,fields,title='Сохранить|Сақтау'){modal(title
 async function act(k,id,el){
 const r=Array.isArray(adminRows)?adminRows.find(a=>(a.id||a.key)===id):null
 switch(k){
+case'docSample':return loadSample(el.form)
 case'close':return dialog.close()
 case'lang':localStorage.lang=lang==='ru'?'kz':'ru';return refresh()
 case'theme':{let v=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.theme=v;document.documentElement.dataset.theme=v;return nav()}
@@ -258,7 +295,18 @@ case'register':user=await post('auth/register',{...x,consent:!!x.consent});retur
 case'forgot':{let a=await post('auth/forgot',x);if(a.inbox)$('#reset [name=token]').value=a.inbox;return toast(l(a.inbox?'Код подставлен в тестовом режиме|Сынақ коды енгізілді':'Проверьте почту|Поштаны тексеріңіз'))}
 case'reset':await post('auth/reset',x);return go('login')
 case'pass':await patch('profile',x);break
-case'docs':await post('documents',{doc_type:id,file:x.useSample?'sample:'+id:await imageData(x.image),expires_at:iso(x.expiry+'T23:59')});break
+case'docs':{
+const msg=f.querySelector('.doc-state');msg.classList.remove('danger');msg.textContent=l('Загрузка…|Жүктелуде…')
+try{
+const file=await imageData(x.image)
+const uploaded=await post('documents',{doc_type:id,file,expires_at:iso(x.expiry+'T23:59')})
+if(!f.isConnected)return
+f.outerHTML=documentCard(id,uploaded)
+toast(l('Документ загружен|Құжат жүктелді'))
+const profile=await api('auth/me')
+if(tab==='docs'&&profile.user?.id===user.id){user=profile.user;const head=$('#docSummary');if(head)head.innerHTML=tag(user.doc_status)+'<strong>'+$$('.doc-card a').length+' / 2</strong>'}
+}catch(err){msg.classList.add('danger');msg.textContent=err.message}
+return}
 case'extend':case'cancel':case'appeal':await post('bookings/'+id+'/'+k,k==='extend'?{end_at:iso(x.end)}:x);break
 case'review':if(!x.comment.trim())throw Error(l('Напишите отзыв|Пікір жазыңыз'));await post('reviews',{...x,rating:Number(x.rating),booking_id:id});dialog.close();await accountReload();return toast(l('Спасибо за отзыв!|Пікіріңізге рақмет!'))
 case'block':await post('manager/blocks',{...x,start_at:iso(x.start),end_at:iso(x.end)});break
@@ -278,11 +326,43 @@ function safe(fn){return async ev=>{try{await fn(ev)}catch(err){toast(err.messag
 document.addEventListener('click',safe(async ev=>{let el=ev.target.closest('[data-action]');if(ev.target.dataset.zone)return zone(ev.target);if(!el)return;el.disabled=true;try{await act(el.dataset.action,el.dataset.id,el)}finally{el.disabled=false}}))
 document.addEventListener('keydown',ev=>{if(ev.target.dataset.zone&&['Enter',' '].includes(ev.key)){ev.preventDefault();zone(ev.target)}})
 document.addEventListener('submit',safe(async ev=>{ev.preventDefault();let f=ev.target;if(f.dataset.busy)return;f.dataset.busy='1';const controls=[...f.querySelectorAll('button[type=submit]')].filter(b=>!b.disabled);controls.forEach(b=>b.disabled=true);f.setAttribute('aria-busy','true');try{await submit(f)}finally{controls.forEach(b=>b.disabled=false);f.removeAttribute('aria-busy');delete f.dataset.busy}}))
-document.addEventListener('change',safe(async ev=>{let f=ev.target.form;if(f?.id==='order'&&!['payment_method','agree'].includes(ev.target.name)){sync(f);await quote()}if(f?.id==='inspection'&&inspectOrder.status!=='confirmed'&&['fuel_level','odometer_km'].includes(ev.target.name))$('#fees').innerHTML=fees(await post('manager/return-quote',meter(form(f))))}))
-window.addEventListener('hashchange',refresh)
+document.addEventListener('change',safe(async ev=>{let f=ev.target.form;if(f?.dataset.form==='docs'&&ev.target.name==='image')return previewDocument(f);if(f?.id==='order'&&!['payment_method','agree'].includes(ev.target.name)){sync(f);await quote()}if(f?.id==='inspection'&&inspectOrder.status!=='confirmed'&&['fuel_level','odometer_km'].includes(ev.target.name))$('#fees').innerHTML=fees(await post('manager/return-quote',meter(form(f))))}))
+let viewTask=Promise.resolve(),viewNumber=0
+function switchView(){
+const number=++viewNumber
+viewTask=viewTask.then(async()=>{
+if(number!==viewNumber)return
+if(!sessionReady||!user||!cars||!['account','manager','admin'].includes(page))return refresh()
+if(dialog.open)dialog.close()
+tab=location.hash.slice(1)
+main.setAttribute('aria-busy','true')
+try{
+const [profile,list]=await Promise.all([api('auth/me'),api('bookings')])
+if(!profile.user||profile.user.id!==user.id||profile.user.role!==user.role)return refresh()
+if(number!==viewNumber)return
+user=profile.user;me=profile;orders=list
+if(page==='account')favs=(await api('favorites')).map(a=>a.vehicle_id)
+await ({account,manager,admin})[page]()
+if(number===viewNumber)scrollTo(0,0)
+}finally{main.removeAttribute('aria-busy')}
+}).catch(err=>{toast(err.message);if(number===viewNumber)refresh()})
+}
+window.addEventListener('hashchange',switchView)
+async function checkSession(){
+if(!sessionReady||document.hidden)return
+try{
+const current=await api('auth/me')
+if(current.user?.id!==user?.id||current.user?.role!==user?.role)return refresh()
+if(user&&current.user.doc_status!==user.doc_status&&page==='account'&&!document.querySelector('form[data-form="docs"] input[type=file]:valid'))switchView()
+}catch{}
+}
+window.addEventListener('pageshow',ev=>{if(ev.persisted)checkSession()})
+document.addEventListener('visibilitychange',checkSession)
+let sessionReady=false
 async function start(){
-if(page==='403'||page==='404'){nav();main.innerHTML=`<article class="card narrow stack"><h1>${page}</h1><p>${l(page==='403'?'Доступ ограничен|Қолжетімсіз':'Страница не найдена|Бет табылмады')}</p>${link('/','На главную|Басты бетке','btn')}</article>`;return}
-nav();me=await api('auth/me');user=me.user;nav()
+me=await api('auth/me');user=me.user;sessionReady=true;nav()
+if(page==='403'||page==='404'){main.innerHTML=`<article class="card narrow stack"><h1>${page}</h1><p>${l(page==='403'?'Доступ ограничен|Қолжетімсіз':'Страница не найдена|Бет табылмады')}</p>${link('/','На главную|Басты бетке','btn')}</article>`;return}
+
 if(page==='legal')return legal()
 if(page==='help')return helpPage()
 if(page==='quiz')return quizPage()

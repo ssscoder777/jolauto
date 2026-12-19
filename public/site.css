@@ -209,3 +209,5 @@ footer{grid-template-columns:1fr 1fr;gap:22px 14px;padding:24px 0}
 @media print{footer,.role-head{display:none!important}body{display:block}}
 
 .logo{display:inline-flex;align-items:center;gap:0}.logo::before{content:"";width:1.15em;height:1.15em;background:url(/jolauto.png) center/contain no-repeat;margin-right:.26em;flex:none}@media(max-width:420px){nav .logo::before{display:none}}
+
+.doc-card{gap:12px}.doc-card h3{min-height:2.4em}.doc-preview{display:grid;place-items:center;border:1px dashed var(--input);border-radius:12px;background:var(--bg);height:165px;color:var(--sub);overflow:hidden}.doc-preview img{height:100%;max-height:163px;width:100%;object-fit:contain}.doc-card input[type=file]{font-size:13px;padding:8px}.doc-card input::file-selector-button{color:var(--blue);background:var(--tint);border:0;border-radius:7px;padding:9px;margin-right:8px;cursor:pointer}.doc-card button[type=submit]{margin-top:auto}.doc-state:empty{display:none}.workspace .doc-list{grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}.doc-state{overflow-wrap:anywhere}
