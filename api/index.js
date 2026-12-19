@@ -51,7 +51,7 @@ const reads={
 '/bootstrap':['vehicles','vehicle_tariffs','locations','catalog_options','favorites'],
 '/reviews':['reviews'],'/documents':['user_documents'],'/documents/:id':['user_documents'],
 '/favorites':['favorites'],'/notifications':['notifications'],'/files/:id':['files'],
-'/manager/calendar':['bookings','vehicle_blocks'],'/manager/queue':['users'],
+'/manager/calendar':['bookings','vehicle_blocks','app_settings'],'/manager/queue':['users'],
 '/bookings/quote':['vehicles','vehicle_tariffs','locations','catalog_options','app_settings','vehicle_blocks','bookings'],
 '/manager/return-quote':['bookings','inspections','inspection_damages'],
 '/bookings':['bookings','inspections','inspection_damages','payments_ledger','reviews','users'],
