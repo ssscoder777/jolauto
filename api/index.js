@@ -11,6 +11,7 @@ import {demoPassword,identities} from '../db/seed.js'
 import {admin} from '../lib/admin.js'
 import {rentals} from '../lib/rent.js'
 import {quizQuestions,gradeQuiz,chatReply} from '../lib/guide.js'
+import {searchPublicPlaces} from '../lib/geocode.js'
 const app=express(),key=process.env.JWT_SECRET||secret(),limits=new Map()
 const opts={httpOnly:true,sameSite:'lax',secure:Boolean(process.env.VERCEL||process.env.COOKIE_SECURE==='1'),path:'/'}
 const sign=(obj,seconds=28800)=>jwt.sign(obj,key,{algorithm:'HS256',expiresIn:seconds,issuer:'jolauto'})
@@ -40,6 +41,12 @@ req.session=decode(cookies.ja_auth)
 next()
 })
 app.use(express.json({limit:'4mb'}))
+app.post('/api/geo/search',async(req,res)=>{
+ throttle(req,'public-geo',12)
+ const result=await searchPublicPlaces(req.body)
+ res.status(result.status==='invalid'?400:200).json(result)
+})
+
 const reads={
 '/admin/vehicles':['vehicles'],'/admin/locations':['locations'],'/admin/tariffs':['vehicle_tariffs'],
 '/admin/options':['catalog_options'],'/admin/settings':['app_settings'],'/admin/users':['users'],
