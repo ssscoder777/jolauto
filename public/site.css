@@ -304,3 +304,27 @@ footer>.foot-bottom{display:flex;align-items:center;justify-content:space-betwee
 @media(max-width:1100px){.recent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:767px){.compare-dock{bottom:6px;flex-direction:column;align-items:stretch;padding:10px 12px}.compare-dock .row{display:grid;grid-template-columns:1fr 1fr}.compare-dock>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.compare-dock small{font-size:11px}.compare-table table{min-width:580px}.compare-table th[scope=row],.compare-table thead th:first-child{width:117px;min-width:117px}.catalog-dates{gap:10px}}
 @media(max-width:430px){.recent-card{grid-template-columns:54px 1fr}.recent-card img{width:54px;height:45px}.recent-grid{gap:6px}.recent-card b{font-size:12px}.catalog-dates .btn{width:100%}}
+
+
+/* Mobile navigation exposes every section without hidden horizontal scrolling. */
+.nav-more{display:contents}
+.mobile-menu-toggle{display:none}
+@media(max-width:767px){
+ nav>.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible;padding:3px 0}
+ nav>.links .nav-more{display:none}
+ nav>.links.expanded .nav-more{display:contents}
+ nav>.links .mobile-menu-toggle{display:flex;min-height:44px;align-items:center;justify-content:center;font-size:13px;padding:7px 5px}
+ nav>.links .mobile-menu-toggle[aria-expanded=true]{background:var(--tint);border-color:var(--blue)}
+ nav>.links a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;white-space:normal;line-height:1.25;padding:7px 5px;border-radius:8px;background:var(--bg)}
+ nav>.links a[aria-current=page]{background:var(--tint)}
+ nav>.links a[aria-current=page]:after{display:none}
+ nav>.row:last-child a[aria-label]{display:grid;place-items:center;min-width:38px;min-height:44px}
+ .quiz-progress{position:sticky;top:0;z-index:4;padding:10px 14px;box-shadow:0 3px 12px #11182714}
+ .quiz-question{scroll-margin-top:100px}
+ #quizResult{scroll-margin-top:88px}
+ .quiz-option>input{flex:0 0 18px}
+ .quiz-option>span{overflow-wrap:anywhere}
+ .map-remove{min-height:44px;min-width:44px}
+ .map-toolbar button,.car .compare-toggle{min-height:44px}
+}
+

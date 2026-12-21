@@ -9,7 +9,7 @@ test('both modes have ten unique questions with no answer keys in either languag
  for(const mode of ['test','quiz'])for(const lang of ['ru','kz']){
   const q=quizQuestions(mode,lang)
   assert.equal(q.length,10);assert.equal(new Set(q.map(x=>x.id)).size,10)
-  for(const item of q){assert.deepEqual(Object.keys(item),['id','title','options']);assert.equal(item.options.length,3)}
+  for(const item of q){assert.deepEqual(Object.keys(item),['id','title','options']);assert.equal(item.options.length,3);assert(!/\b(?:HTTP|Fetch|API|CSS|ER)\b/i.test([item.title,...item.options].join(' ')),'quiz should cover user-facing tasks only')}
  }
 })
 test('grade both modes and provide explanations',()=>{
