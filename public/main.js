@@ -2,6 +2,7 @@ import {tr as l,lang,status,errors} from './i18n.js'
 import {reviewStats,filterReviews} from './review-utils.js'
 import {parseFilters,visibleFleet,activeFilters,toggleCompare,rememberRecent,routeValid,storageIds,writeIds} from './explorer-utils.js'
 import {mapPlanSummary} from './map-lab.js'
+import {normalizeKzPhone} from './phone-utils.js'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)],main=$('main'),dialog=$('dialog')
 const page=location.pathname.split('/').pop().split('.')[0]||'index',q=new URLSearchParams(location.search)
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -119,7 +120,11 @@ main.innerHTML=`<div class="stack narrow"><h1>${l('Договор и данны�
 function auth(reset=false){main.innerHTML=`<div class="card narrow stack"><h1>${l(reset?'Смена пароля|Құпиясөзді өзгерту':'Войти в JolAuto|JolAuto жүйесіне кіру')}</h1>${me.demo?'<p>'+l('Используйте только вымышленные данные. Сеанс изолирован в этом браузере.|Тек ойдан шығарылған деректерді пайдаланыңыз. Сеанс осы браузерде оқшауланған.')+'</p>':''}<form id="${reset?'forgot':'login'}" class="stack">${input('Почта|Пошта','email','','email')}${reset?'':input('Пароль|Құпиясөз','password','','password')+link('/reset.html','Забыли пароль?|Құпиясөзді ұмыттыңыз ба?')}${btn(reset?'Получить код|Код алу':'Войти|Кіру')}</form>
 ${reset?`<form id="reset" class="stack">${input('Код','token')+input('Новый пароль · 10+|Жаңа құпиясөз · 10+','password','','password','required minlength="10"')+btn('Сохранить|Сақтау')}</form>`:btn('Регистрация|Тіркелу','register','','alt')}
 ${!reset&&me.accounts.length?`<hr><h3>${l('Быстрый вход в роли|Рөл арқылы жылдам кіру')}</h3><div class="duo">${me.accounts.map(a=>btn(a.name,'demo',a.name,'alt')).join('')}</div>`:''}</div>`}
-function register(){modal('Регистрация|Тіркелу',`<form id="register" class="stack">${input('ФИО|Аты-жөні','full_name')+input('Телефон (+7…)','phone','+7','tel')+input('Почта|Пошта','email','','email')+input('Пароль · 10+|Құпиясөз · 10+','password','','password','required minlength="10"')+link('/legal.html','Условия|Шарттар')+check('Согласен на обработку данных|Деректерді өңдеуге келісемін','consent',false,'required')+btn('Создать аккаунт|Аккаунт ашу')}</form>`)}
+function register(){
+modal('Регистрация|Тіркелу',`<form id="register" class="stack">${input('ФИО|Аты-жөні','full_name')+input('Телефон (+7…)','phone','+7','tel','required inputmode="tel" autocomplete="tel" placeholder="+7 777 123-45-67" aria-describedby="register-phone-hint register-phone-error"')}<small id="register-phone-hint">${l('Введите номер Казахстана, например +7 777 123-45-67 или 8 (777) 123-45-67. Он сохранится в формате +7 и 10 цифр.|Қазақстан нөмірін енгізіңіз, мысалы +7 777 123-45-67 немесе 8 (777) 123-45-67. Ол +7 және 10 сан форматында сақталады.')}</small><small id="register-phone-error" class="danger" role="status" aria-live="polite"></small>${input('Почта|Пошта','email','','email')+input('Пароль · 10+|Құпиясөз · 10+','password','','password','required minlength="10"')+link('/legal.html','Условия|Шарттар')+check('Согласен на обработку данных|Деректерді өңдеуге келісемін','consent',false,'required')+btn('Создать аккаунт|Аккаунт ашу')}</form>`)
+const phone=$('#register [name=phone]')
+phone.addEventListener('input',()=>{phone.setCustomValidity('');phone.removeAttribute('aria-invalid');$('#register-phone-error').textContent=''})
+}
 function addons(){return `<div class="stack card"><h2>${l('Пакеты покрытия|Қамту пакеттері')}</h2>${options.map(o=>`<label><input type="${o.kind==='protection'?'radio':'checkbox'}" name="${o.kind==='protection'?'protection_tier':'addon'}" value="${e(o.code)}" ${(data.protection_tier===o.code||data.extra_options_json.includes(o.code))?'checked':''}>${text(o)} · ${money(o.price)} ${o.price_mode==='per_day'?'/ 24 h':''}</label>`).join('')}<div id="driver" class="stack" ${data.extra_options_json.includes('driver')?'':'hidden'}>${input('ФИО второго водителя|Екінші жүргізушінің аты-жөні','extra_driver_name',data.extra_driver_name,'text','')}<p>${l('Оригинал ВУ при получении|Куәлік түпнұсқасын көрсетіңіз')}</p></div></div>`}
 function cost(b,cta=''){return `<div class="stack card cost stick"><h2>${l('Расчёт стоимости|Құнды есептеу')}</h2><small>${l('Пример расчёта, без реального списания|Есептеу үлгісі, нақты ақша алынбайды')}</small><b>${model(findCar(b))}</b><small>${dt(b.start_at)} → ${dt(b.end_at)}</small><hr>${pair(b.days+' × '+money(b.daily_rate),money(b.base_total))+pair('Пункт выдачи|Алу орны',money(b.pickup_fee))+pair('Опции и покрытие|Қосымша қызметтер',money(b.options_total))+pair('Доставка|Жеткізу',money(b.delivery_fee))+pair('Ночной тариф|Түнгі тариф',money(b.night_fee))+pair('One-Way',money(b.one_way_fee))}<hr><p>${l('Депозит отдельно|Кепіл бөлек')} · ${money(b.deposit_amount)}</p><div class="bar stack"><div class="spread"><b>${l('Итого|Барлығы')}</b><b class="blue money">${money(b.final_total)}</b></div>${cta}</div></div>`}
 let serial=0,displayedAmount=null
@@ -398,7 +403,12 @@ catch(err){f.querySelector('[role=alert]').textContent=err.message;return}
 sessionStorage.removeItem('after');sessionStorage.removeItem('order')
 dialog.close();main.innerHTML=`<section class="card stack narrow"><b class="green">${l('Оплата подтверждена|Төлем расталды')}</b><h1>${money(b.final_total)}</h1>${summary(b)+journey(b)+ledger(b)}${link('/account.html','Моя аренда →|Жалдау →','btn')}${b.status==='pending'?link('/account.html#docs','К документам|Құжаттарға','btn alt'):''}</section>`;scrollTo(0,0);return}
 case'login':return login(x)
-case'register':user=await post('auth/register',{...x,consent:!!x.consent});return go(sessionStorage.after==='checkout'?'checkout':'account')
+case'register':{
+const phone=f.elements.phone,normalized=normalizeKzPhone(x.phone)
+if(!normalized){const message=l('Введите номер Казахстана с кодом +7 и 10 цифрами.|Қазақстан нөмірін +7 кодымен және 10 санмен енгізіңіз.');phone.setCustomValidity(message);phone.setAttribute('aria-invalid','true');$('#register-phone-error').textContent=message;phone.reportValidity();return}
+phone.setCustomValidity('');phone.removeAttribute('aria-invalid');phone.value=normalized;x.phone=normalized
+user=await post('auth/register',{...x,consent:!!x.consent});return go(sessionStorage.after==='checkout'?'checkout':'account')
+}
 case'forgot':{let a=await post('auth/forgot',x);if(a.inbox)$('#reset [name=token]').value=a.inbox;return toast(l(a.inbox?'Пример кода подставлен|Код үлгісі енгізілді':'Проверьте почту|Поштаны тексеріңіз'))}
 case'reset':await post('auth/reset',x);return go('login')
 case'pass':await patch('profile',x);break

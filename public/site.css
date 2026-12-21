@@ -310,6 +310,8 @@ footer>.foot-bottom{display:flex;align-items:center;justify-content:space-betwee
 .nav-more{display:contents}
 .mobile-menu-toggle{display:none}
 @media(max-width:767px){
+ nav{align-items:center}
+ nav>.row:last-child{flex-wrap:nowrap}
  nav>.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible;padding:3px 0}
  nav>.links .nav-more{display:none}
  nav>.links.expanded .nav-more{display:contents}
@@ -326,5 +328,21 @@ footer>.foot-bottom{display:flex;align-items:center;justify-content:space-betwee
  .quiz-option>span{overflow-wrap:anywhere}
  .map-remove{min-height:44px;min-width:44px}
  .map-toolbar button,.car .compare-toggle{min-height:44px}
+ .workspace .tabs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+ .workspace .tabs a{flex:0 0 auto}
+ .workspace .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .role-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .journey{grid-template-columns:repeat(5,minmax(76px,1fr));overflow-x:auto}
+ .table-panel{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .foot-bottom small{max-width:100%}
+}
+@media(max-width:480px){
+ nav>.row:last-child>.btn{padding-inline:9px}
+ .service-notice{padding-inline:12px;line-height:1.4}
+ .spread{align-items:flex-start}
+ .map-toolbar .row>button{width:100%;padding-inline:8px}
+ .role-counts strong{font-size:22px}
+ .journey span{font-size:10px}
+ .foot-bottom{align-items:flex-start}
 }
 

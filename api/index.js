@@ -12,6 +12,7 @@ import {admin} from '../lib/admin.js'
 import {rentals} from '../lib/rent.js'
 import {quizQuestions,gradeQuiz,chatReply} from '../lib/guide.js'
 import {searchPublicPlaces} from '../lib/geocode.js'
+import {normalizeKzPhone} from '../public/phone-utils.js'
 const app=express(),key=process.env.JWT_SECRET||secret(),limits=new Map()
 const opts={httpOnly:true,sameSite:'lax',secure:Boolean(process.env.VERCEL||process.env.COOKIE_SECURE==='1'),path:'/'}
 const sign=(obj,seconds=28800)=>jwt.sign(obj,key,{algorithm:'HS256',expiresIn:seconds,issuer:'jolauto'})
@@ -109,7 +110,7 @@ must(typeof x.password==='string'&&Buffer.byteLength(x.password)<=72&&a&&await b
 must(!a.is_blocked,403,'blocked');audit(d,a,'login','users',a);return session(req,res,a)})
 route('post','/auth/logout','public',(d,u,x,p,req,res)=>{res.clearCookie('ja_auth',opts);return {ok:true}})
 route('post','/auth/register','public',async(d,u,x,p,req,res)=>{
-let a=z.object({full_name:z.string().trim().min(3).max(120),phone:z.string().regex(/^\+7\d{10}$/),email,password,consent:z.literal(true)}).parse(x)
+let a=z.object({full_name:z.string().trim().min(3).max(120),phone:z.string().transform(normalizeKzPhone).pipe(z.string().regex(/^\+7\d{10}$/)),email,password,consent:z.literal(true)}).parse(x)
 a.email=a.email.toLowerCase();must(!d.users.some(r=>r.email===a.email),409,'email_taken')
 let r={id:id(),full_name:a.full_name,phone:a.phone,email:a.email,password_hash:await bcrypt.hash(a.password,12),role:'customer',doc_status:'unverified',version:1,created_at:now(),is_blocked:false}
 d.users.push(r);audit(d,r,'consent.accepted','users',r);return session(req,res,r)})
