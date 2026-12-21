@@ -237,7 +237,7 @@ footer>.foot-bottom{display:flex;align-items:center;justify-content:space-betwee
 .point-letter.return{background:#18816c}
 .map-remove{font-size:21px;min-height:32px}
 .geo-search{position:relative}
-.geo-suggestions{position:absolute;inset:calc(100% + 4px) 0 auto;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 12px 25px #10182826;max-height:260px;overflow:auto;z-index:1001}
+.geo-suggestions{position:relative;margin-top:4px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 12px 25px #10182826;max-height:260px;overflow:auto;z-index:1001}
 .geo-option{width:100%;background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;gap:2px;border-radius:7px;padding:10px}
 .geo-option:hover,.geo-option[aria-selected=true]{background:var(--tint);color:var(--ink)}
 .geo-option small{font-size:11px;white-space:normal;overflow-wrap:anywhere}

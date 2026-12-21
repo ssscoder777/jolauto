@@ -33,7 +33,7 @@ export async function mountMap(root){
  <div class="row map-actions"><button type="button" class="alt" data-map-action="swap">${t('Поменять A ↔ B|A ↔ B ауыстыру')}</button><button type="button" class="alt" data-map-action="reset">${t('Очистить|Тазарту')}</button></div>
  </section>
  <section class="card map-card"><div class="map-toolbar spread"><div><strong id="mapModeText"></strong><small>${t('Нажмите на карту или перетащите метку|Картаны басыңыз немесе белгіні жылжытыңыз')}</small></div><div class="row"><button class="alt" type="button" data-map-action="center">${t('Метка в центре|Ортасына белгі')}</button><button class="alt" type="button" data-map-action="fit">${t('Показать точки|Нүктелерді көрсету')}</button></div></div><div class="map-view" id="leaflet-map" aria-label="${t('Интерактивная карта области Алматы|Алматы аумағының интерактивті картасы')}"></div><div id="tileNotice" class="map-notice" role="status" hidden></div><div class="map-bottom"><small>${t('Доступна вся видимая демонстрационная область Алматы. Расстояние — по прямой, не маршрут движения.|Алматының көрінетін демонстрациялық аумағы қолжетімді. Қашықтық түзу сызық бойынша, қозғалыс бағыты емес.')}</small></div></section></div>
- <section class="card stack"><h2>${t('Публичные места для примера|Мысалға қоғамдық орындар')}</h2><p>${t('Выберите место — оно станет активной точкой на карте.|Орынды таңдаңыз, ол картадағы белсенді нүкте болады.')}</p><div class="map-presets">${localPlaces('',lang).map(p=>`<button class="alt" type="button" data-map-action="preset" data-id="${p.id}">${esc(p.label)} <small>${esc(p.address)}</small></button>`).join('')}</div><small>${t('Координаты примеров: национальный туристический портал|Мысал координаттары: ұлттық туристік портал')} <a href="https://kazakhstan.travel/" target="_blank" rel="noopener">Kazakhstan Travel</a>.</small></section></section>`
+ <section class="card stack"><h2>${t('Публичные места для примера|Мысалға қоғамдық орындар')}</h2><p>${t('Выберите место — оно станет активной точкой на карте.|Орынды таңдаңыз, ол картадағы белсенді нүкте болады.')}</p><div class="map-presets">${localPlaces('',lang).slice(0,6).map(p=>`<button class="alt" type="button" data-map-action="preset" data-id="${p.id}">${esc(p.label)} <small>${esc(p.address)}</small></button>`).join('')}</div><small>${t('Координаты примеров: национальный туристический портал|Мысал координаттары: ұлттық туристік портал')} <a href="https://kazakhstan.travel/" target="_blank" rel="noopener">Kazakhstan Travel</a>.</small></section></section>`
  const $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)]
  const inputFor=k=>$('#geo-'+k),listFor=k=>$('#suggest-'+k)
  function closeList(k){
@@ -101,7 +101,7 @@ export async function mountMap(root){
  }
  async function search(k){
   cancelSearch(k)
-  const input=inputFor(k),q=input.value.trim(),local=localPlaces(q,lang)
+  const input=inputFor(k),q=input.value.trim(),local=localPlaces(q,lang).slice(0,8)
   const online=$('#geoOnline').checked&&q.length>=3
   updateList(k,local,online?t('Ищем в открытой карте…|Ашық картадан ізделуде…'):q.length>=3&&!local.length?t('Включите онлайн-подсказки или отметьте место на карте.|Онлайн ұсыныстарды қосыңыз немесе картадан белгілеңіз.'):'')
   if(!online)return

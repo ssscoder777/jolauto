@@ -34,7 +34,7 @@ test('local public places are bilingual, support partial and one-character typo 
  assert.equal(localPlaces('панфилов')[0].id,'panfilov')
  assert.equal(localPlaces('ботаничский')[0].id,'garden')
  assert.equal(localPlaces('көк базар','kz')[0].label,'Көк базар')
- assert.equal(localPlaces('unknownXYZ').length,0)
+ assert.equal(localPlaces('Байтурсынова Алматы')[0].id,'metrobaikonur');assert.equal(localPlaces('москва','kz')[0].id,'metromoskva');assert.equal(localPlaces('unknownXYZ').length,0)
  assert(localPlaces('').every(p=>validPoint(p)&&p.sourceUrl.startsWith('https://')))
 })
 test('map coordinates and straight-line distance are validated, arbitrary out-of-area points rejected',()=>{
@@ -55,7 +55,7 @@ test('geocoder only accepts public, local KZ point features and whitelists safe 
  assert.deepEqual(Object.keys(result[0]),['id','label','address','lat','lng','source'])
 })
 test('geocoder sends bounded fixed-host query; upstream errors fall back to verified local results',async()=>{
- const result=await searchPublicPlaces({query:'публичное место'},async url=>{assert.equal(url.hostname,'photon.komoot.io');assert.equal(url.searchParams.get('countrycode'),'KZ');assert(url.searchParams.has('bbox'));return {ok:true,json:async()=>({features:[publicFeature]})}}, {throttle:false})
+ const result=await searchPublicPlaces({query:'публичное место'},async (url,opts)=>{assert.equal(url.hostname,'photon.komoot.io');assert.equal(url.pathname,'/api');assert.equal(url.searchParams.has('lang'),false);assert.match(opts.headers['Accept-Language'],/^ru/);assert.equal(url.searchParams.get('countrycode'),'KZ');assert(url.searchParams.has('bbox'));return {ok:true,json:async()=>({features:[publicFeature]})}}, {throttle:false})
  assert.equal(result.status,'online');assert.equal(result.results[0].source,'photon')
  const offline=await searchPublicPlaces({query:'ботанический сад'},async()=>{throw Error('offline')},{throttle:false})
  assert.equal(offline.status,'offline');assert.equal(offline.results[0].id,'garden')
